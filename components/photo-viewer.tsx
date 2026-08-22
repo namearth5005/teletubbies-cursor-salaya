@@ -118,7 +118,9 @@ function PolaroidViewer({ card, onClose }: { card: GalleryPhoto; onClose: () => 
             className="relative transition-transform duration-500 ease-out"
             style={{
               height: "min(78vh, 780px)",
-              aspectRatio: "88 / 107",
+              // 88/107 is the square polaroid. A narrower picture (a photobooth
+              // strip is ~0.3) makes a narrower card rather than a cropped one.
+              aspectRatio: `${88 * (card.aspect ?? 1)} / 107`,
               transformStyle: "preserve-3d",
               transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
             }}
@@ -133,7 +135,7 @@ function PolaroidViewer({ card, onClose }: { card: GalleryPhoto; onClose: () => 
               */}
               <div
                 className="relative w-full shrink-0 overflow-hidden bg-black"
-                style={{ aspectRatio: "1 / 1" }}
+                style={{ aspectRatio: `${card.aspect ?? 1} / 1` }}
               >
                 <img
                   className="absolute inset-0 h-full w-full object-cover"

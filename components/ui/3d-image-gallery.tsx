@@ -106,11 +106,19 @@ function FloatingCard({ card, position }: { card: GalleryPhoto; position: CardPo
     document.body.style.cursor = "auto"
   }, [])
 
+  // One photo height for every card, whatever the picture's shape; the width
+  // follows from its aspect. Keeps a strip and a square the same size on the
+  // sphere, with identical chrome.
+  const aspect = card.aspect ?? 1
+  const photoH = 280
+  const photoW = Math.round(photoH * aspect)
+  const cardW = photoW + 40
+
   return (
     <group ref={groupRef} position={[position.x, position.y, position.z]}>
       {/* Invisible hit target. depthWrite=false so it never occludes the scene behind it. */}
       <Plane
-        args={[4.5, 6]}
+        args={[4.5 * (cardW / 320), 6]}
         onClick={handleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
@@ -136,8 +144,9 @@ function FloatingCard({ card, position }: { card: GalleryPhoto; position: CardPo
       >
         {/* Polaroid: square photo, even margins, deep chin for the caption. Square corners. */}
         <div
-          className="w-80 select-none px-5 pt-5 pb-16"
+          className="select-none px-5 pt-5 pb-16"
           style={{
+            width: cardW,
             backgroundColor: POLAROID_PAPER,
             boxShadow: hovered
               ? "0 50px 100px rgba(168, 85, 247, 0.45), 0 0 60px rgba(168, 85, 247, 0.3)"
@@ -151,8 +160,8 @@ function FloatingCard({ card, position }: { card: GalleryPhoto; position: CardPo
             <img
               src={card.imageUrl}
               alt={card.alt}
-              className="block aspect-square w-full object-cover"
-              style={{ filter: POLAROID_FILTER }}
+              className="block w-full object-cover"
+              style={{ height: photoH, filter: POLAROID_FILTER }}
               loading="lazy"
               draggable={false}
               onError={handleImageError}
@@ -183,6 +192,7 @@ function FloatingCard({ card, position }: { card: GalleryPhoto; position: CardPo
 }
 
 /* =========================
+=======
    Environment, isolated
    ========================= */
 
@@ -286,8 +296,8 @@ function WebGLUnavailable({ photos, title }: { photos: GalleryPhoto[]; title: st
                 src={photo.imageUrl}
                 alt={photo.alt}
                 onError={handleImageError}
-                className="block aspect-square w-full object-cover"
-                style={{ filter: POLAROID_FILTER }}
+                className="block w-full object-cover"
+                style={{ aspectRatio: `${photo.aspect ?? 1} / 1`, filter: POLAROID_FILTER }}
               />
               <div
                 className="pointer-events-none absolute inset-0"
