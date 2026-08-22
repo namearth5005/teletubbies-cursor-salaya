@@ -71,20 +71,6 @@ export function BoothFlow({
 
 /* ---------------------------------------------------------------- shared -- */
 
-function Grid() {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-0"
-      style={{
-        backgroundImage:
-          "linear-gradient(rgba(240,112,112,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(240,112,112,.13) 1px,transparent 1px)",
-        backgroundSize: "30px 30px",
-      }}
-    />
-  );
-}
-
 function Pill({
   children,
   onClick,
@@ -146,17 +132,12 @@ function Outlined({
 function Intro({ p, frame, onStart }: { p: Personalization; frame: FrameKey; onStart: () => void }) {
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-6 py-20 sm:px-14">
-      <Grid />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
         style={{ background: "radial-gradient(ellipse 66% 54% at 52% 46%,rgba(255,246,238,.9),rgba(255,246,238,0) 72%)" }}
       />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-6 border-b-[1.5px] border-[color:var(--pb-ink)]"
-        style={{ background: "repeating-conic-gradient(var(--pb-cream) 0% 25%,var(--pb-tray) 0% 50%) 0 0/24px 24px" }}
-      />
+      <CheckerBand className="top-0" />
 
       <div className="relative flex w-full max-w-[1120px] flex-wrap items-center justify-center gap-14">
         <div className="flex max-w-[540px] flex-1 basis-[400px] flex-col items-start">
@@ -223,7 +204,22 @@ function Intro({ p, frame, onStart }: { p: Personalization; frame: FrameKey; onS
       </div>
 
       <Marquee />
+      <CheckerBand className="bottom-0" />
     </div>
+  );
+}
+
+/** The chequer trim that caps the booth top and bottom. */
+function CheckerBand({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute inset-x-0 h-6 ${className}`}
+      style={{
+        background:
+          "repeating-conic-gradient(var(--pb-cream) 0% 25%,var(--pb-tray) 0% 50%) 0 0/24px 24px",
+      }}
+    />
   );
 }
 
@@ -256,7 +252,7 @@ function Marquee() {
     </div>
   );
   return (
-    <div aria-hidden className="absolute inset-x-0 bottom-0 overflow-hidden border-t-[1.5px] border-[color:var(--pb-ink)] bg-[color:var(--pb-pink)]">
+    <div aria-hidden className="absolute inset-x-0 bottom-6 overflow-hidden bg-[color:var(--pb-pink)]">
       <div className="flex w-[200%] [animation:pb-marquee_26s_linear_infinite]">
         {row}
         {row}
@@ -286,7 +282,6 @@ function Pick({
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center px-6 py-16 pb-32">
-      <Grid />
       <div className="relative w-full max-w-[1010px] overflow-hidden rounded-2xl border-2 border-[color:var(--pb-ink)] bg-[color:var(--pb-cream)] shadow-[9px_10px_0_rgba(61,19,19,.16)]">
         <div className="flex items-center justify-between gap-4 border-b-2 border-[color:var(--pb-ink)] bg-[color:var(--pb-pink)] px-6 py-4">
           <div className="flex items-center gap-3">
@@ -688,7 +683,6 @@ function Reveal({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: Per
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-10 py-16 pb-32">
-      <Grid />
       <SpinnablePrint m={m} p={p} frame={frame} note={note} onNote={setNote} />
 
       <div className="relative mt-10 flex flex-wrap justify-center gap-4 [animation:pb-rise_.6s_.5s_cubic-bezier(.2,.8,.25,1)_both]">
