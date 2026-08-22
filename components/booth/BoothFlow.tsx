@@ -50,7 +50,9 @@ export function BoothFlow({
     <div
       className="relative min-h-dvh w-full overflow-x-hidden"
       style={{
-        background: m.stage === "reveal" ? "var(--pb-bg-reveal)" : "var(--pb-bg)",
+        // The shader in the root layout IS the page background. Painting an
+        // opaque colour here would hide the palette the visitor chose.
+        background: "transparent",
         fontFamily: "var(--pb-rounded)",
         color: "var(--pb-ink)",
       }}
@@ -754,11 +756,25 @@ function SpinnablePrint({
     through the back mirrored. Pushing each one a hair along its own normal
     separates them; backface-visibility then has an unambiguous winner.
   */
-  const face = "absolute inset-0 [backface-visibility:hidden] [-webkit-backface-visibility:hidden]";
+  const face: React.CSSProperties = {
+    position: "absolute",
+    inset: 0,
+    backfaceVisibility: "hidden",
+    WebkitBackfaceVisibility: "hidden",
+  };
 
   return (
     <div className="relative flex flex-col items-center">
-      <div style={{ perspective: 1400 }} className="[animation:pb-settle_.7s_cubic-bezier(.3,.9,.35,1)_both]">
+      {/*
+        The drop shadow lives OUT here, not on the rotating element. `filter`
+        is a grouping property: any non-none value forces transform-style to
+        flat, which collapsed the two faces into one plane — that is why the
+        front was showing through the back, mirrored.
+      */}
+      <div
+        style={{ perspective: 1400, filter: "drop-shadow(10px 14px 18px rgba(61,19,19,.28))" }}
+        className="[animation:pb-settle_.7s_cubic-bezier(.3,.9,.35,1)_both]"
+      >
         <div
           ref={elRef}
           role="button"
@@ -769,18 +785,18 @@ function SpinnablePrint({
             width: STRIP_W,
             height: STRIP_H,
             transformStyle: "preserve-3d",
-            filter: "drop-shadow(14px 16px 0 rgba(61,19,19,.13))",
           }}
           {...handlers}
         >
-          <div className={face} style={{ transform: "translateZ(0.6px)" }}>
+          <div style={{ ...face, transform: "translateZ(0.6px)" }}>
             <PhotoStrip photos={m.photos} personalization={p} frame={frame} caption={note} />
           </div>
 
           {/* The back: card stock you can actually write on. */}
           <div
-            className={`${face} flex flex-col rounded-[5px] border-2 border-[color:var(--pb-ink)] px-5 py-5`}
+            className="flex flex-col rounded-[5px] border-2 border-[color:var(--pb-ink)] px-5 py-5"
             style={{
+              ...face,
               transform: "rotateY(180deg) translateZ(0.6px)",
               background: "var(--pb-kraft)",
             }}
