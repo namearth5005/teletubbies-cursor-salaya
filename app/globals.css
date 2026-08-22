@@ -128,3 +128,78 @@
     @apply font-sans;
   }
 }
+/*
+  ---------------------------------------------------------------------------
+  Vintage Photobooth
+  ---------------------------------------------------------------------------
+  Palette inherited from the Claude design. These are deliberately raw hexes
+  rather than shadcn tokens: the booth is a physical pink object dropped into a
+  black starfield app, so it must NOT inherit the surrounding theme.
+*/
+:root {
+  --pb-bg: #ffe5e6;
+  --pb-bg-reveal: #ffdbdc;
+  --pb-tray: #ffc7c9;
+  --pb-slot: #ffd8d9;
+  --pb-pink: #ff9c9c;
+  --pb-namebox: #f07070;
+  --pb-hair: #ec7777;
+  --pb-ink: #3d1313;
+  --pb-marker: #00f500;
+  --pb-paper: #fffaf8;
+  --pb-cream: #fff6ee;
+  --pb-kraft: #dcc3a6;
+
+  --pb-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pb-script: var(--font-script), "Snell Roundhand", cursive;
+  --pb-rounded: var(--font-rounded), ui-rounded, system-ui, sans-serif;
+
+  /* The signature: display type is cream with a hard ink outline and a pink
+     drop. Eight shadows because that is what an even outline costs in CSS. */
+  --pb-outline: -2px -2px 0 #3d1313, 2px -2px 0 #3d1313, -2px 2px 0 #3d1313,
+    2px 2px 0 #3d1313, 0 -2px 0 #3d1313, 0 2px 0 #3d1313, -2px 0 0 #3d1313,
+    2px 0 0 #3d1313, 7px 8px 0 #ff9c9c;
+  --pb-glow: 0 0 5.217px currentColor;
+  --pb-film: repeating-linear-gradient(45deg, #f7f0ec 0 9px, #f1e7e2 9px 18px);
+}
+
+@keyframes pb-blink { 0%,55% { opacity: 1 } 56%,100% { opacity: .12 } }
+@keyframes pb-feed { from { transform: translateY(-100%) } to { transform: translateY(0) } }
+@keyframes pb-flash { 0% { opacity: 0 } 5% { opacity: 1 } 45%,100% { opacity: 0 } }
+@keyframes pb-scan { from { transform: translateY(-40%) } to { transform: translateY(1400%) } }
+@keyframes pb-pop {
+  from { opacity: 0; transform: scale(1.4) }
+  60% { opacity: 1 }
+  to { opacity: 1; transform: scale(1) }
+}
+@keyframes pb-rise { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes pb-strip-in {
+  from { opacity: 0; transform: translateY(30px) rotate(-8.08deg) }
+  to { opacity: 1; transform: translateY(0) rotate(-8.08deg) }
+}
+@keyframes pb-note-in {
+  from { opacity: 0; transform: translateY(70px) rotate(3deg) }
+  to { opacity: 1; transform: translateY(0) rotate(12.24deg) }
+}
+@keyframes pb-bob-a { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
+@keyframes pb-bob-b { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-9px) } }
+@keyframes pb-marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes pb-grain {
+  0% { transform: translate(0,0) } 20% { transform: translate(-14%,4%) }
+  40% { transform: translate(-4%,18%) } 60% { transform: translate(12%,0) }
+  80% { transform: translate(3%,26%) } 100% { transform: translate(0,0) }
+}
+
+/*
+  Every animation above is an entrance or a status indicator, so the honest
+  reduced-motion fallback is "already arrived" — not a faster version of the
+  same movement. The booth still advances through its stages; it just stops
+  moving while it does.
+*/
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
