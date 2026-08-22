@@ -18,14 +18,30 @@ export const PHOTO_COUNT = 3;
  * of the pb-feed keyframe, so the strip finishes sliding out of the tray at the
  * exact moment the stage advances. Change one and you must change both.
  */
+/**
+ * A real booth counts you in before EVERY frame, not once for the set. Three
+ * beats, a flash, then a beat to see what you got — then it starts again. The
+ * whole run is about nine seconds, which is roughly how long a booth takes.
+ */
 export const TIMING = {
-  countdownTick: 1000,
+  /** One beat of the 3·2·1. */
+  countdownTick: 700,
+  /** Shutter: white-out while the frame is grabbed. */
+  flash: 260,
+  /** Long enough to see the shot you just took before the next count starts. */
+  review: 800,
   black: 800,
   printing: 4200,
   settle: 400,
-  /** How long after the strip lands before the note flips up on its own. */
+  /** How long after the strip lands before the note turns over on its own. */
   note: 1500,
 } as const;
+
+/** Beats counted before each shot. */
+export const COUNT_FROM = 3;
+
+/** What the countdown screen is doing right now. */
+export type CountPhase = "counting" | "flash" | "review";
 
 /**
  * Photos are held as data URLs, not object URLs.
@@ -52,7 +68,9 @@ export function useBoothMachine({
   capture?: () => string | null;
 } = {}) {
   const [stage, setStage] = useState<BoothStage>("intro");
-  const [tick, setTick] = useState(PHOTO_COUNT);
+  const [tick, setTick] = useState(COUNT_FROM);
+  const [shotIndex, setShotIndex] = useState(0);
+  const [phase, setPhase] = useState<CountPhase>("counting");
   const [showNote, setShowNote] = useState(false);
   const [photos, setPhotos] = useState<(string | null)[]>(
     Array(PHOTO_COUNT).fill(null),
@@ -107,30 +125,44 @@ export function useBoothMachine({
     (live = false) => {
       clearTimers();
       setShowNote(false);
-      setTick(PHOTO_COUNT);
+      setTick(COUNT_FROM);
+      setShotIndex(0);
+      setPhase("counting");
       setStage("count");
       if (live) clearAll();
 
-      const { countdownTick: t, black, printing, settle, note } = TIMING;
+      const { countdownTick, flash, review, black, printing, settle, note } = TIMING;
+      let t = 0;
 
-      for (let i = 0; i < PHOTO_COUNT; i += 1) {
-        // Fire just before the beat ends, so the shutter lands on the numeral
-        // rather than after it has already flipped.
-        if (live) {
-          after((i + 1) * t - 120, () => {
-            const frame = capture?.();
-            if (frame) setPhotoAt(i, frame);
+      for (let shot = 0; shot < PHOTO_COUNT; shot += 1) {
+        for (let n = COUNT_FROM; n >= 1; n -= 1) {
+          after(t, () => {
+            setShotIndex(shot);
+            setTick(n);
+            setPhase("counting");
           });
+          t += countdownTick;
         }
-        if (i > 0) after(i * t, () => setTick(PHOTO_COUNT - i));
+
+        // Shutter. The frame is grabbed as the white-out starts, so what lands
+        // on the strip is the moment the visitor saw the flash.
+        after(t, () => {
+          setPhase("flash");
+          if (live) {
+            const frame = capture?.();
+            if (frame) setPhotoAt(shot, frame);
+          }
+        });
+        t += flash;
+
+        after(t, () => setPhase("review"));
+        t += review;
       }
 
-      after(PHOTO_COUNT * t, () => setStage("black"));
-      after(PHOTO_COUNT * t + black, () => setStage("printing"));
-      after(PHOTO_COUNT * t + black + printing + settle, () => setStage("reveal"));
-      after(PHOTO_COUNT * t + black + printing + settle + note, () =>
-        setShowNote(true),
-      );
+      after(t, () => setStage("black"));
+      after(t + black, () => setStage("printing"));
+      after(t + black + printing + settle, () => setStage("reveal"));
+      after(t + black + printing + settle + note, () => setShowNote(true));
     },
     [after, capture, clearAll, clearTimers, setPhotoAt],
   );
@@ -152,6 +184,8 @@ export function useBoothMachine({
   return {
     stage,
     tick,
+    shotIndex,
+    phase,
     photos,
     showNote,
     error,

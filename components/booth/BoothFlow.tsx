@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { NoteCard } from "./NoteCard";
 import { PHOTO_FILTER, PhotoStrip, Scaled } from "./PhotoStrip";
 import { useBoothMachine } from "./useBoothMachine";
 import { CameraView, useCamera } from "./useCamera";
+import { useSpin } from "./useSpin";
 import { STRIP_H, STRIP_W } from "@/lib/booth/constants";
 import { FRAMES, FRAME_KEYS, type FrameKey } from "@/lib/booth/frames";
 import { buildShareUrl, type Personalization } from "@/lib/personalization";
@@ -484,40 +484,68 @@ function Count({
   camera: ReturnType<typeof useCamera>;
   live: boolean;
 }) {
-  // Shooting live, the visitor needs to see themselves to pose. Shooting from
-  // loaded photos, the shot for THIS beat sits behind the numeral instead, so
-  // the countdown is about a specific photo rather than an abstract wait.
-  const behind = m.photos[3 - m.tick];
+  const reviewing = m.phase === "review";
+  const justShot = m.photos[m.shotIndex];
+
   return (
     <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-[#150a0a]">
-      {live ? (
+      {/* While reviewing, the shot that was just taken holds the screen. */}
+      {reviewing && justShot ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={justShot} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90" />
+      ) : live ? (
         <CameraView
           camera={camera}
           className="absolute inset-0 h-full w-full object-cover opacity-[.55]"
           style={{ transform: "scaleX(-1)", filter: "grayscale(.25) contrast(1.1)" }}
         />
       ) : (
-        behind && (
+        m.photos[m.shotIndex] && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={behind} alt="" className="absolute inset-0 h-full w-full object-cover opacity-[.34]" style={{ filter: "grayscale(.4) contrast(1.1)" }} />
+          <img src={m.photos[m.shotIndex] as string} alt="" className="absolute inset-0 h-full w-full object-cover opacity-[.34]" style={{ filter: "grayscale(.4) contrast(1.1)" }} />
         )
       )}
+
       <div aria-hidden className="pointer-events-none absolute -inset-[60%] opacity-[.28] [animation:pb-grain_.32s_steps(1,end)_infinite]" style={{ backgroundImage: NOISE }} />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 h-[120px] [animation:pb-scan_5.5s_linear_infinite]" style={{ background: "linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.055),rgba(255,255,255,0))" }} />
       <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(0,0,0,.6) 100%)" }} />
 
-      <div
-        key={m.tick}
-        className="relative text-[300px] font-black leading-none text-[color:var(--pb-pink)] [animation:pb-pop_.45s_cubic-bezier(.2,.9,.25,1)_both]"
-        style={{ textShadow: "0 0 5.217px currentColor,0 0 60px rgba(255,156,156,.5)" }}
-        aria-live="assertive"
-      >
-        {m.tick}
+      {/* Which frame of the three is being shot. */}
+      <div className="absolute top-16 left-0 right-0 flex justify-center gap-3">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className="h-[6px] w-10 rounded-full transition-colors duration-300"
+            style={{
+              background:
+                i < m.shotIndex || (i === m.shotIndex && reviewing)
+                  ? "var(--pb-pink)"
+                  : i === m.shotIndex
+                    ? "rgba(255,156,156,.5)"
+                    : "rgba(255,255,255,.16)",
+            }}
+          />
+        ))}
       </div>
+
+      {m.phase === "counting" && (
+        <div
+          key={`${m.shotIndex}-${m.tick}`}
+          className="relative text-[300px] font-black leading-none text-[color:var(--pb-pink)] [animation:pb-pop_.45s_cubic-bezier(.2,.9,.25,1)_both]"
+          style={{ textShadow: "0 0 5.217px currentColor,0 0 60px rgba(255,156,156,.5)" }}
+          aria-live="assertive"
+        >
+          {m.tick}
+        </div>
+      )}
+
       <div style={{ font: "800 11px/1 var(--pb-mono)", letterSpacing: ".42em", textShadow: "var(--pb-glow)" }} className="absolute inset-x-0 bottom-[76px] text-center uppercase text-[color:var(--pb-pink)]">
-        hold still
+        {reviewing ? `shot ${m.shotIndex + 1} of 3` : "hold still"}
       </div>
-      <div key={`f${m.tick}`} aria-hidden className="pointer-events-none absolute inset-0 bg-white [animation:pb-flash_.5s_ease-out_both]" />
+
+      {m.phase === "flash" && (
+        <div key={`f${m.shotIndex}`} aria-hidden className="pointer-events-none absolute inset-0 bg-white [animation:pb-flash_.26s_ease-out_both]" />
+      )}
     </div>
   );
 }
@@ -622,24 +650,7 @@ function Reveal({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: Per
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-10 py-16 pb-32">
       <Grid />
-      <div className="relative flex flex-wrap items-center justify-center gap-12">
-        <button
-          type="button"
-          onClick={m.revealNote}
-          aria-label="Show the note"
-          className="shrink-0 cursor-pointer border-0 bg-transparent p-0"
-        >
-          <div className="[animation:pb-strip-in_.7s_cubic-bezier(.2,.8,.25,1)_both]" style={{ filter: "drop-shadow(14px 16px 0 rgba(61,19,19,.13))" }}>
-            <PhotoStrip photos={m.photos} personalization={p} frame={frame} />
-          </div>
-        </button>
-
-        {m.showNote && (
-          <div className="shrink-0 [animation:pb-note-in_.8s_cubic-bezier(.2,.8,.25,1)_both]">
-            <NoteCard p={p} />
-          </div>
-        )}
-      </div>
+      <SpinnablePrint m={m} p={p} frame={frame} />
 
       <div className="relative mt-10 flex flex-wrap justify-center gap-4 [animation:pb-rise_.6s_.5s_cubic-bezier(.2,.8,.25,1)_both]">
         <Pill onClick={addToGalaxy} disabled={busy !== null}>
@@ -665,6 +676,91 @@ function Reveal({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: Per
           see it in the galaxy
         </Link>
       )}
+    </div>
+  );
+}
+
+/**
+ * The finished print, as an object rather than a picture.
+ *
+ * Front is the strip, back is the note. Drag to spin it, let go to throw it,
+ * tap to turn it over — Ari's prototype physics, ported in useSpin.
+ */
+function SpinnablePrint({
+  m,
+  p,
+  frame,
+}: {
+  m: ReturnType<typeof useBoothMachine>;
+  p: Personalization;
+  frame: FrameKey;
+}) {
+  const { elRef, handlers, flip, showingBack } = useSpin();
+
+  // The booth turns it over on its own once, so the note is discovered rather
+  // than hidden behind an instruction nobody reads.
+  const flipped = useRef(false);
+  useEffect(() => {
+    if (m.showNote && !flipped.current) {
+      flipped.current = true;
+      flip();
+    }
+  }, [m.showNote, flip]);
+
+  return (
+    <div className="relative flex flex-col items-center">
+      <div style={{ perspective: 1400 }}>
+        <div
+          ref={elRef}
+          role="button"
+          tabIndex={0}
+          aria-label="The print. Tap or press Enter to turn it over, drag to spin."
+          className="relative cursor-grab touch-none select-none active:cursor-grabbing [animation:pb-strip-in_.7s_cubic-bezier(.2,.8,.25,1)_both]"
+          style={{
+            width: STRIP_W,
+            height: STRIP_H,
+            transformStyle: "preserve-3d",
+            filter: "drop-shadow(14px 16px 0 rgba(61,19,19,.13))",
+          }}
+          {...handlers}
+        >
+          <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
+            <PhotoStrip photos={m.photos} personalization={p} frame={frame} />
+          </div>
+
+          {/* The back: the same card stock, turned over and written on. */}
+          <div
+            className="absolute inset-0 flex flex-col rounded-[5px] border-2 border-[color:var(--pb-ink)] px-6 py-7"
+            style={{
+              backfaceVisibility: "hidden",
+              transform: "rotateY(180deg)",
+              background: "var(--pb-kraft)",
+            }}
+          >
+            <span style={{ font: "800 8px/1 var(--pb-mono)", letterSpacing: ".24em" }} className="uppercase text-[rgba(61,19,19,.5)]">
+              to
+            </span>
+            <span style={{ fontFamily: "var(--pb-script)", fontSize: 40 }} className="mt-1 leading-[.95] text-[color:var(--pb-ink)]">
+              {p.to}
+            </span>
+            <span style={{ fontFamily: "var(--pb-script)", fontSize: 26 }} className="mt-4 leading-[1.25] text-[color:var(--pb-ink)]">
+              {p.note}
+            </span>
+            <span className="mt-auto">
+              <span style={{ font: "800 8px/1 var(--pb-mono)", letterSpacing: ".24em" }} className="block uppercase text-[rgba(61,19,19,.5)]">
+                from
+              </span>
+              <span style={{ fontFamily: "var(--pb-script)", fontSize: 30 }} className="leading-[.9] text-[color:var(--pb-ink)]">
+                {p.from}
+              </span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <p style={{ font: "800 9px/1 var(--pb-mono)", letterSpacing: ".28em" }} className="mt-6 uppercase text-[rgba(61,19,19,.45)]">
+        drag to spin · tap to {showingBack ? "see the photos" : "read the note"}
+      </p>
     </div>
   );
 }
