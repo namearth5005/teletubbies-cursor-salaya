@@ -1,12 +1,15 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { NOTE_H, NOTE_W, NoteCard } from "./NoteCard";
+import { NoteCard } from "./NoteCard";
 import { PHOTO_FILTER, PhotoStrip, Scaled } from "./PhotoStrip";
 import { useBoothMachine } from "./useBoothMachine";
 import { STRIP_H, STRIP_W } from "@/lib/booth/constants";
 import { FRAMES, FRAME_KEYS, type FrameKey } from "@/lib/booth/frames";
 import { buildShareUrl, type Personalization } from "@/lib/personalization";
+import { compositeStrip, downloadBlob } from "@/lib/booth/composite";
+import { addCreation, toThumbnailDataUrl } from "@/lib/creations";
+import Link from "next/link";
 
 const MONO = "800 9px/1 var(--pb-mono)";
 
@@ -464,20 +467,65 @@ function Printing({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: P
 
 function Reveal({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: Personalization; frame: FrameKey }) {
   const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState<"save" | "add" | null>(null);
+  const [added, setAdded] = useState(false);
+
+  const say = (text: string) => {
+    setMsg(text);
+    setTimeout(() => setMsg(null), 2600);
+  };
 
   const copy = async () => {
     const url = buildShareUrl(window.location.origin, p, { frame });
     try {
       await navigator.clipboard.writeText(url);
-      setMsg("link copied");
+      say("link copied");
     } catch {
-      setMsg("copy failed — the link is in your address bar");
+      say("copy failed — the link is in your address bar");
     }
-    setTimeout(() => setMsg(null), 2000);
+  };
+
+  const save = async () => {
+    setBusy("save");
+    try {
+      const blob = await compositeStrip({ photos: m.photos, personalization: p, frame });
+      const slug = p.to.toLowerCase().replace(/\W+/g, "-") || "strip";
+      downloadBlob(blob, `photobooth-${slug}.png`);
+      say("saved to your downloads");
+    } catch {
+      say("couldn't save the strip");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** The strip joins the galaxy as a card, alongside every other photo. */
+  const addToGalaxy = async () => {
+    setBusy("add");
+    try {
+      const blob = await compositeStrip({ photos: m.photos, personalization: p, frame });
+      const imageUrl = await toThumbnailDataUrl(blob);
+      const ok = addCreation({
+        id: `booth-${Date.now()}`,
+        imageUrl,
+        alt: `Photobooth strip for ${p.to}`,
+        title: `For ${p.to}`,
+      });
+      if (ok) {
+        setAdded(true);
+        say("added to the galaxy");
+      } else {
+        say("no room left — the galaxy is full");
+      }
+    } catch {
+      say("couldn't add it to the galaxy");
+    } finally {
+      setBusy(null);
+    }
   };
 
   return (
-    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-10 py-16">
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-10 py-16 pb-32">
       <Grid />
       <div className="relative flex flex-wrap items-center justify-center gap-12">
         <button
@@ -493,22 +541,35 @@ function Reveal({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: Per
 
         {m.showNote && (
           <div className="shrink-0 [animation:pb-note-in_.8s_cubic-bezier(.2,.8,.25,1)_both]">
-            <Scaled w={NOTE_W} h={NOTE_H} scale={1}>
-              <NoteCard p={p} />
-            </Scaled>
+            <NoteCard p={p} />
           </div>
         )}
       </div>
 
       <div className="relative mt-10 flex flex-wrap justify-center gap-4 [animation:pb-rise_.6s_.5s_cubic-bezier(.2,.8,.25,1)_both]">
-        <Pill onClick={copy}>copy share link</Pill>
+        <Pill onClick={addToGalaxy} disabled={busy !== null}>
+          {added ? "in the galaxy" : busy === "add" ? "adding…" : "add to galaxy"}
+        </Pill>
+        <Pill variant="ghost" onClick={save} disabled={busy !== null}>
+          {busy === "save" ? "saving…" : "save png"}
+        </Pill>
+        <Pill variant="ghost" onClick={copy}>
+          copy link
+        </Pill>
         <Pill variant="ghost" onClick={m.restart}>
           again
         </Pill>
       </div>
+
       <p className="relative mt-4 h-5 text-[12px] uppercase tracking-[.2em] text-[color:var(--pb-hair)]" role="status" aria-live="polite">
         {msg}
       </p>
+
+      {added && (
+        <Link href="/" className="relative mt-2 text-[12px] uppercase tracking-[.2em] text-[rgba(61,19,19,.6)] underline underline-offset-4 hover:text-[color:var(--pb-ink)]">
+          see it in the galaxy
+        </Link>
+      )}
     </div>
   );
 }

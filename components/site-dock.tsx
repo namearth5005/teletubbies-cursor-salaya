@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Globe, Orbit, Plus } from 'lucide-react';
+import { Camera, Globe, Orbit, Plus } from 'lucide-react';
 
 import MacOSDock, { type DockApp } from '@/components/ui/mac-os-dock';
 
@@ -49,6 +49,17 @@ const DOCK_ITEMS: (DockApp & { href: string })[] = [
     icon: (
       <Tile from="#36ff9b" to="#0b7a49">
         <Plus className="h-1/2 w-1/2 text-black" strokeWidth={2.75} />
+      </Tile>
+    ),
+  },
+  {
+    id: 'booth',
+    name: 'Photobooth',
+    href: '/booth',
+    // The booth's own pink, so the dock tile matches the room it opens into.
+    icon: (
+      <Tile from="#ffc7c9" to="#f07070">
+        <Camera className="h-1/2 w-1/2 text-[#3d1313]" strokeWidth={2} />
       </Tile>
     ),
   },
