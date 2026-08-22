@@ -666,7 +666,10 @@ function Reveal({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: Per
         id: `booth-${Date.now()}`,
         imageUrl,
         alt: `Photobooth strip for ${p.to}`,
-        title: `For ${p.to}`,
+        title: note || `For ${p.to}`,
+        // Tall and narrow, so the card shows all three frames instead of
+        // cropping the strip down to its middle one.
+        aspect: STRIP_W / STRIP_H,
       });
       if (ok) {
         setAdded(true);
