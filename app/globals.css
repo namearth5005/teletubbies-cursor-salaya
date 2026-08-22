@@ -154,11 +154,16 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
+  /* The shader background sits at -z-10. Negative z-index children paint above the
+     root element's background but below page content, so the fallback colour lives
+     on <html> and <body> stays transparent — a background on <body> would cover
+     the shader completely. */
   html {
-    @apply font-sans;
+    @apply bg-background font-sans;
+  }
+  body {
+    @apply text-foreground;
+    background: transparent;
   }
 }
 /*
