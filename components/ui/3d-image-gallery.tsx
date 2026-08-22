@@ -6,9 +6,6 @@
 
 import React, {
   Suspense,
-  createContext,
-  useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -18,46 +15,18 @@ import React, {
 import * as THREE from "three"
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber"
 import { Environment, Html, OrbitControls, Plane } from "@react-three/drei"
-import { CalendarDays, Clock, Download, Heart, MapPin, PenLine, X } from "lucide-react"
+import { Heart } from "lucide-react"
 
+import { GALLERY_PHOTOS, GALLERY_TITLE, type GalleryPhoto } from "@/lib/gallery-config"
 import {
-  GALLERY_PHOTOS,
-  GALLERY_TITLE,
-  formatTakenAt,
-  type GalleryPhoto,
-} from "@/lib/gallery-config"
-
-/** Violet Disco primary. Mirrors --primary in globals.css, for the WebGL side that cannot read CSS vars. */
-const ACCENT = "#a855f7"
-const FAVORITES_KEY = "teletubbies:favorites"
-const NOTES_KEY = "teletubbies:notes"
-
-/** Warm, slightly faded Kodak instant-film grade. Applied to every photo in the app. */
-const POLAROID_FILTER =
-  "sepia(0.32) saturate(1.35) contrast(0.92) brightness(1.06) hue-rotate(-6deg)"
-
-/** Instant film falls off at the corners. */
-const POLAROID_VIGNETTE = "inset 0 0 22px rgba(70, 45, 20, 0.35)"
-
-/** Instant-film stock, from the theme's cream background. */
-const POLAROID_PAPER = "#f2f1e6"
-const POLAROID_INK = "#1f1f1f"
-
-/** Drawn in place of a photo whose URL fails to load, so one dead link never shows a broken icon. */
-const FALLBACK_IMAGE =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400">` +
-      `<rect width="300" height="400" fill="#1F2121"/>` +
-      `<circle cx="150" cy="168" r="46" fill="#2c2f2f"/>` +
-      `<rect x="70" y="242" width="160" height="14" rx="7" fill="#2c2f2f"/>` +
-      `</svg>`
-  )
-
-function handleImageError(e: React.SyntheticEvent<HTMLImageElement>) {
-  const img = e.currentTarget
-  if (img.src !== FALLBACK_IMAGE) img.src = FALLBACK_IMAGE
-}
+  ACCENT,
+  POLAROID_FILTER,
+  POLAROID_INK,
+  POLAROID_PAPER,
+  POLAROID_VIGNETTE,
+  handleImageError,
+  useCard,
+} from "@/components/photo-context"
 
 /* =========================
    WebGL capability
@@ -98,168 +67,6 @@ function getServerWebGLSupport(): WebGLState {
 /** Capability never changes for the life of the document, so there is nothing to subscribe to. */
 function subscribeWebGL() {
   return () => {}
-}
-
-/* =========================
-   Favourites store
-
-   localStorage is an external store, so it is read through useSyncExternalStore rather
-   than hydrated with setState in an effect. That keeps the server and client snapshots
-   consistent and keeps two open tabs in sync via the `storage` event.
-   ========================= */
-
-const EMPTY_FAVORITES: ReadonlySet<string> = new Set()
-
-let favoritesCache: ReadonlySet<string> | null = null
-const favoritesListeners = new Set<() => void>()
-
-/** Must return a referentially stable value between changes, or React re-renders forever. */
-function getFavorites(): ReadonlySet<string> {
-  if (favoritesCache) return favoritesCache
-  let stored: string[] = []
-  try {
-    const raw = window.localStorage.getItem(FAVORITES_KEY)
-    if (raw) stored = JSON.parse(raw) as string[]
-  } catch {
-    /* localStorage blocked (private mode, cookie settings) — fall back to empty. */
-  }
-  favoritesCache = new Set(stored)
-  return favoritesCache
-}
-
-/** Nothing is favourited during prerender; the real set arrives on the first client read. */
-function getServerFavorites(): ReadonlySet<string> {
-  return EMPTY_FAVORITES
-}
-
-function subscribeFavorites(listener: () => void) {
-  favoritesListeners.add(listener)
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== FAVORITES_KEY) return
-    favoritesCache = null
-    listener()
-  }
-  window.addEventListener("storage", onStorage)
-  return () => {
-    favoritesListeners.delete(listener)
-    window.removeEventListener("storage", onStorage)
-  }
-}
-
-function toggleFavoriteId(id: string) {
-  const next = new Set(getFavorites())
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
-  favoritesCache = next
-  try {
-    window.localStorage.setItem(FAVORITES_KEY, JSON.stringify([...next]))
-  } catch {
-    /* ignore — favourites stay in memory for this session */
-  }
-  favoritesListeners.forEach((listener) => listener())
-}
-
-/* =========================
-   Notes store
-
-   What gets written on the back of each polaroid, keyed by photo id.
-   Same external-store treatment as favourites.
-
-   NOTE: this is per-browser. Once storage is wired up these move to the backend,
-   otherwise the two of you will not see each other's notes.
-   ========================= */
-
-type NotesMap = Readonly<Record<string, string>>
-
-const EMPTY_NOTES: NotesMap = {}
-
-let notesCache: NotesMap | null = null
-const notesListeners = new Set<() => void>()
-
-function getNotes(): NotesMap {
-  if (notesCache) return notesCache
-  let stored: Record<string, string> = {}
-  try {
-    const raw = window.localStorage.getItem(NOTES_KEY)
-    if (raw) stored = JSON.parse(raw) as Record<string, string>
-  } catch {
-    /* localStorage blocked — notes stay in memory for this session. */
-  }
-  notesCache = stored
-  return notesCache
-}
-
-function getServerNotes(): NotesMap {
-  return EMPTY_NOTES
-}
-
-function subscribeNotes(listener: () => void) {
-  notesListeners.add(listener)
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== NOTES_KEY) return
-    notesCache = null
-    listener()
-  }
-  window.addEventListener("storage", onStorage)
-  return () => {
-    notesListeners.delete(listener)
-    window.removeEventListener("storage", onStorage)
-  }
-}
-
-function setNote(id: string, text: string) {
-  const next = { ...getNotes(), [id]: text }
-  notesCache = next
-  try {
-    window.localStorage.setItem(NOTES_KEY, JSON.stringify(next))
-  } catch {
-    /* ignore — in-memory only */
-  }
-  notesListeners.forEach((listener) => listener())
-}
-
-/* =========================
-   Card Context
-   ========================= */
-
-type CardContextType = {
-  selectedCard: GalleryPhoto | null
-  setSelectedCard: (card: GalleryPhoto | null) => void
-  cards: GalleryPhoto[]
-  favorites: ReadonlySet<string>
-  toggleFavorite: (id: string) => void
-  notes: NotesMap
-  writeNote: (id: string, text: string) => void
-}
-
-const CardContext = createContext<CardContextType | undefined>(undefined)
-
-function useCard() {
-  const ctx = useContext(CardContext)
-  if (!ctx) throw new Error("useCard must be used within CardProvider")
-  return ctx
-}
-
-function CardProvider({
-  children,
-  cards,
-}: {
-  children: React.ReactNode
-  cards: GalleryPhoto[]
-}) {
-  const [selectedCard, setSelectedCard] = useState<GalleryPhoto | null>(null)
-  const favorites = useSyncExternalStore(subscribeFavorites, getFavorites, getServerFavorites)
-  const toggleFavorite = useCallback((id: string) => toggleFavoriteId(id), [])
-
-  const notes = useSyncExternalStore(subscribeNotes, getNotes, getServerNotes)
-  const writeNote = useCallback((id: string, text: string) => setNote(id, text), [])
-
-  const value = useMemo(
-    () => ({ selectedCard, setSelectedCard, cards, favorites, toggleFavorite, notes, writeNote }),
-    [selectedCard, cards, favorites, toggleFavorite, notes, writeNote]
-  )
-
-  return <CardContext.Provider value={value}>{children}</CardContext.Provider>
 }
 
 /* =========================
@@ -385,269 +192,7 @@ function FloatingCard({ card, position }: { card: GalleryPhoto; position: CardPo
 }
 
 /* =========================
-   Card Modal
-   ========================= */
-
-/**
- * The opened polaroid. Keyed on card id by the caller, so picking a different photo
- * remounts this and the flip resets to the front without an effect to undo it.
- */
-function PolaroidViewer({ card, onClose }: { card: GalleryPhoto; onClose: () => void }) {
-  const { favorites, toggleFavorite, notes, writeNote } = useCard()
-  const tiltRef = useRef<HTMLDivElement>(null)
-  const closeRef = useRef<HTMLButtonElement>(null)
-  const [flipped, setFlipped] = useState(false)
-
-  const isFavorited = favorites.has(card.id)
-  const note = notes[card.id] ?? ""
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
-    }
-    window.addEventListener("keydown", onKeyDown)
-    closeRef.current?.focus()
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [onClose])
-
-  // Pointer tilt, but only on the front — tilting while flipped fights the flip transform.
-  const handleMouseMove: React.MouseEventHandler<HTMLDivElement> = (e) => {
-    const el = tiltRef.current
-    if (!el || flipped) return
-    const rect = el.getBoundingClientRect()
-    const rotateX = (e.clientY - rect.top - rect.height / 2) / 30
-    const rotateY = (rect.width / 2 - (e.clientX - rect.left)) / 30
-    el.style.transition = "none"
-    el.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`
-  }
-
-  const resetTilt = () => {
-    const el = tiltRef.current
-    if (!el) return
-    el.style.transition = "transform 0.5s ease-out"
-    el.style.transform = "rotateX(0deg) rotateY(0deg)"
-  }
-
-  const handleDownload = async () => {
-    const filename =
-      card.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "photo"
-    try {
-      const res = await fetch(card.imageUrl, { mode: "cors" })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = `${filename}.jpg`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
-    } catch {
-      // Cross-origin host without CORS headers — fall back to opening the image.
-      window.open(card.imageUrl, "_blank", "noopener,noreferrer")
-    }
-  }
-
-  const faceStyle: React.CSSProperties = {
-    position: "absolute",
-    inset: 0,
-    backfaceVisibility: "hidden",
-    WebkitBackfaceVisibility: "hidden",
-    backgroundColor: POLAROID_PAPER,
-    boxShadow: "0 40px 80px rgba(0,0,0,0.55), 0 8px 24px rgba(0,0,0,0.4)",
-  }
-
-  return (
-    <>
-      <button
-        ref={closeRef}
-        onClick={onClose}
-        aria-label="Close"
-        className="absolute top-6 right-6 z-10 text-white/80 transition-colors hover:text-white"
-      >
-        <X className="h-9 w-9" />
-      </button>
-
-      {/* Sized off viewport height so the whole polaroid fits, at real 88x107 proportions. */}
-      <div style={{ perspective: "1800px" }}>
-        <div
-          ref={tiltRef}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={resetTilt}
-          style={{ transformStyle: "preserve-3d" }}
-        >
-          <div
-            className="relative transition-transform duration-500 ease-out"
-            style={{
-              height: "min(78vh, 780px)",
-              // 88/107 is the square polaroid. A narrower picture makes a
-              // narrower card rather than a cropped one.
-              aspectRatio: `${88 * (card.aspect ?? 1)} / 107`,
-              transformStyle: "preserve-3d",
-              transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-            }}
-          >
-            {/* FRONT */}
-            <div style={faceStyle} className="flex flex-col p-[5%]">
-              <div className="relative w-full bg-black" style={{ aspectRatio: `${card.aspect ?? 1} / 1` }}>
-                <img
-                  className="block h-full w-full object-cover"
-                  alt={card.alt}
-                  src={card.imageUrl}
-                  onError={handleImageError}
-                  style={{ filter: POLAROID_FILTER }}
-                />
-                <div
-                  className="pointer-events-none absolute inset-0"
-                  style={{ boxShadow: "inset 0 0 60px rgba(70, 45, 20, 0.35)" }}
-                />
-              </div>
-
-              <div className="flex flex-1 flex-col items-center justify-center">
-                <h3
-                  className="text-center text-4xl leading-none"
-                  style={{ fontFamily: "var(--font-caveat)", color: POLAROID_INK }}
-                >
-                  {card.title}
-                </h3>
-                {note.trim() && (
-                  <p className="mt-2 text-xs opacity-50" style={{ color: POLAROID_INK }}>
-                    written on the back
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* BACK — ruled paper, as if you turned the print over. */}
-            <div
-              style={{ ...faceStyle, transform: "rotateY(180deg)" }}
-              className="flex flex-col p-[7%]"
-            >
-              <p
-                className="text-3xl leading-none"
-                style={{ fontFamily: "var(--font-caveat)", color: POLAROID_INK, opacity: 0.55 }}
-              >
-                {card.title}
-              </p>
-
-              {/* Where and when, the way it would be stamped on the back of a print. */}
-              <div
-                className="mt-2 mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-b pb-3 text-[11px] uppercase tracking-wide"
-                style={{ color: POLAROID_INK, opacity: 0.5, borderColor: "rgba(31,31,31,0.18)" }}
-              >
-                {card.location && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3 w-3" strokeWidth={2} />
-                    {card.location}
-                  </span>
-                )}
-                {card.takenAt && (
-                  <>
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="h-3 w-3" strokeWidth={2} />
-                      {formatTakenAt(card.takenAt).date}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3" strokeWidth={2} />
-                      {formatTakenAt(card.takenAt).time}
-                    </span>
-                  </>
-                )}
-                {!card.location && !card.takenAt && <span>No details recorded</span>}
-              </div>
-
-              <textarea
-                value={note}
-                onChange={(e) => writeNote(card.id, e.target.value)}
-                placeholder="Write something on the back…"
-                spellCheck={false}
-                className="flex-1 w-full resize-none bg-transparent outline-none placeholder:opacity-35"
-                style={{
-                  fontFamily: "var(--font-caveat)",
-                  color: POLAROID_INK,
-                  fontSize: "1.75rem",
-                  lineHeight: "2.25rem",
-                  // Ruled lines, aligned to the line-height above.
-                  backgroundImage:
-                    "repeating-linear-gradient(to bottom, transparent 0px, transparent 35px, rgba(31,31,31,0.16) 35px, rgba(31,31,31,0.16) 36px)",
-                }}
-              />
-              <p className="mt-2 text-xs opacity-40" style={{ color: POLAROID_INK }}>
-                Saved as you type — on this browser only, until storage is wired up.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Controls sit outside the flipper so they stay put when the card turns. */}
-      <div className="mt-6 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={handleDownload}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-base font-medium text-white outline-none transition hover:opacity-85 active:scale-[0.97]"
-          style={{ backgroundColor: ACCENT }}
-        >
-          <Download className="h-4 w-4" strokeWidth={1.8} />
-          <span>Download</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            resetTilt()
-            setFlipped((v) => !v)
-          }}
-          aria-pressed={flipped}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-base font-medium text-white outline-none transition hover:opacity-85 active:scale-[0.97]"
-          style={{ backgroundColor: flipped ? "#6d28d9" : ACCENT }}
-        >
-          <PenLine className="h-4 w-4" strokeWidth={1.8} />
-          <span>{flipped ? "Show photo" : "Write on the back"}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => toggleFavorite(card.id)}
-          aria-pressed={isFavorited}
-          aria-label={isFavorited ? "Remove from favourites" : "Add to favourites"}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-white outline-none transition hover:opacity-85 active:scale-[0.97]"
-          style={{ backgroundColor: ACCENT }}
-        >
-          <Heart className="h-4 w-4" strokeWidth={1.8} fill={isFavorited ? "currentColor" : "none"} />
-        </button>
-      </div>
-    </>
-  )
-}
-
-function CardModal() {
-  const { selectedCard, setSelectedCard } = useCard()
-  const handleClose = useCallback(() => setSelectedCard(null), [setSelectedCard])
-
-  if (!selectedCard) return null
-
-  const handleBackdropClick: React.MouseEventHandler<HTMLDivElement> = (e) => {
-    if (e.target === e.currentTarget) handleClose()
-  }
-
-  return (
-    <div
-      // z-[100] clears the dock's z-50. At z-50 the dock rendered on top of this
-      // viewer's buttons (it is a later sibling in the layout) and swallowed their clicks.
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/70 p-6 backdrop-blur-2xl"
-      onClick={handleBackdropClick}
-      role="dialog"
-      aria-modal="true"
-      aria-label={selectedCard.title}
-    >
-      <PolaroidViewer key={selectedCard.id} card={selectedCard} onClose={handleClose} />
-    </div>
-  )
-}
-
-/* =========================
+=======
    Environment, isolated
    ========================= */
 
@@ -784,8 +329,10 @@ export default function StellarCardGallery({
   if (webgl === "unavailable") return <WebGLUnavailable photos={photos} title={title} />
 
   return (
-    <CardProvider cards={photos}>
-      {/* No background of its own — the shader in the root layout shows through. */}
+    <>
+      {/* No background of its own — the shader in the root layout shows through.
+          The provider and the photo viewer live in the root layout, so the globe
+          page opens the same viewer against the same photos. */}
       <div className="w-full h-screen relative overflow-hidden">
         <Canvas
           camera={{ position: [0, 0, 15], fov: 60 }}
@@ -821,9 +368,7 @@ export default function StellarCardGallery({
             />
           </Suspense>
         </Canvas>
-
-        <CardModal />
       </div>
-    </CardProvider>
+    </>
   )
 }

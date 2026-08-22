@@ -1,0 +1,1535 @@
+<meta charset="utf-8">
+<title>Photo Automat No. 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@500;600&family=DM+Mono:wght@400;500&display=swap">
+
+<style>
+:root{
+  /* the booth is paper now; the velvet is what is left of the old world */
+  --paper:#F7F3EA;
+  --paper-2:#EDE7DA;
+  --paper-3:#DFD7C6;
+  --ink:#2B2724;
+  --ink-soft:#6E675E;
+  --ink-faint:#A79E92;
+
+  --velvet:#6E1220;
+  --velvet-lit:#A32234;
+  --velvet-deep:#3D0A13;
+
+  --room-1:#3A322C;
+  --room-2:#1C1815;
+  --lamp:#F0B948;
+
+  --display:'Bricolage Grotesque','Helvetica Neue',Helvetica,Arial,sans-serif;
+  --mono:'DM Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+  --hand:'Caveat','Bradley Hand',cursive;
+
+  --pw:300px;                      /* polaroid frame width  */
+  --ph:calc(var(--pw) + 64px);     /* 17 top + square + 81 lip */
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:var(--room-2);
+  color:var(--paper);
+  font-family:var(--mono);
+  overflow-x:hidden;
+}
+
+.booth{
+  position:relative;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:0 0 72px;
+  background:radial-gradient(115% 68% at 50% 6%, var(--room-1) 0%, #262019 52%, var(--room-2) 100%);
+  overflow:hidden;
+}
+.booth::after{
+  content:"";
+  position:absolute;
+  left:50%; bottom:-16vh;
+  width:130vw; height:54vh;
+  transform:translateX(-50%);
+  background:radial-gradient(50% 50% at 50% 50%, rgba(240,185,72,.10), rgba(240,185,72,0) 70%);
+  pointer-events:none;
+}
+
+/* ---------- valance + curtains (kept) ---------- */
+
+.valance{
+  position:fixed;
+  inset:0 0 auto 0;
+  height:66px;
+  z-index:40;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,0) 60%),
+    repeating-linear-gradient(90deg,
+      var(--velvet-deep) 0 13px,
+      var(--velvet) 13px 30px,
+      var(--velvet-lit) 30px 36px,
+      var(--velvet) 36px 52px);
+  box-shadow:0 12px 28px rgba(0,0,0,.5);
+}
+.valance::after{
+  content:"";
+  position:absolute;
+  left:0; right:0; top:100%;
+  height:17px;
+  background-image:radial-gradient(circle at 50% 0, var(--velvet) 0 16px, rgba(0,0,0,0) 17px);
+  background-size:32px 17px;
+  background-repeat:repeat-x;
+  filter:brightness(.84) drop-shadow(0 3px 5px rgba(0,0,0,.5));
+}
+.valance::before{
+  content:"";
+  position:absolute; inset:auto 0 0 0; height:3px;
+  background:linear-gradient(90deg,#8A6A2C,#E8C46A,#8A6A2C);
+  opacity:.5;
+}
+
+.curtain{
+  position:fixed;
+  top:0; bottom:0;
+  width:56vw;
+  z-index:30;
+  pointer-events:none;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,0) 24%, rgba(0,0,0,.46)),
+    repeating-linear-gradient(90deg,
+      var(--velvet-deep) 0 10px,
+      var(--velvet) 10px 34px,
+      var(--velvet-lit) 34px 42px,
+      var(--velvet) 42px 66px,
+      var(--velvet-deep) 66px 78px);
+  transition:transform 1.5s cubic-bezier(.62,.02,.3,1);
+  will-change:transform;
+}
+.curtain--l{ left:0;  transform:translateX(-86%); box-shadow:12px 0 40px rgba(0,0,0,.62); }
+.curtain--r{ right:0; transform:translateX(86%);  box-shadow:-12px 0 40px rgba(0,0,0,.62); }
+.booth.closed .curtain--l{ transform:translateX(-3%); }
+.booth.closed .curtain--r{ transform:translateX(3%); }
+
+.seam{
+  position:fixed;
+  top:0; bottom:0; left:50%;
+  width:16px; margin-left:-8px;
+  z-index:31;
+  pointer-events:none;
+  opacity:0;
+  background:linear-gradient(90deg,rgba(240,185,72,0),rgba(255,244,220,.9),rgba(240,185,72,0));
+  filter:blur(6px);
+}
+
+.flash{
+  position:fixed; inset:0; z-index:70;
+  background:#FFFBF3;
+  opacity:0; pointer-events:none;
+}
+@keyframes pop{ 0%{opacity:0} 6%{opacity:.96} 24%{opacity:.32} 100%{opacity:0} }
+.flash.fire{ animation:pop 620ms ease-out; }
+
+.count{
+  position:fixed; inset:0; z-index:50;
+  display:grid; place-items:center;
+  font-family:var(--display);
+  font-size:clamp(130px,27vw,320px);
+  font-weight:800;
+  letter-spacing:-.04em;
+  color:var(--paper);
+  text-shadow:0 0 50px rgba(255,244,220,.55), 0 0 150px rgba(240,185,72,.4);
+  pointer-events:none;
+  opacity:0;
+}
+@keyframes beat{
+  0%{opacity:0;transform:scale(.74)}
+  18%{opacity:1;transform:scale(1)}
+  70%{opacity:1;transform:scale(1.03)}
+  100%{opacity:0;transform:scale(1.09)}
+}
+.count.on{ animation:beat 900ms ease-out; }
+
+/* ---------- the booth is one big polaroid ---------- */
+
+.automat{
+  position:relative;
+  z-index:10;
+  margin-top:104px;
+  width:min(452px,92vw);
+  padding:20px 20px 0;
+  border-radius:5px;
+  background:linear-gradient(168deg,var(--paper) 0%, #F2EDE2 58%, var(--paper-2) 100%);
+  box-shadow:0 30px 60px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.4);
+}
+
+.window{
+  position:relative;
+  width:100%;
+  aspect-ratio:1;
+  border-radius:2px;
+  overflow:hidden;
+  background:#12100E;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.5), 0 1px 4px rgba(0,0,0,.3);
+}
+.window video,
+.window canvas,
+.window img{
+  position:absolute; inset:0;
+  width:100%; height:100%;
+  object-fit:cover;
+  display:block;
+  transition:filter .3s ease;
+}
+.window video{ transform:scaleX(-1); }
+.window [hidden]{ display:none !important; }
+.window::after{
+  content:"";
+  position:absolute; inset:0;
+  pointer-events:none;
+  background:radial-gradient(74% 74% at 50% 46%, rgba(0,0,0,0) 46%, rgba(0,0,0,.34) 100%);
+}
+
+.pickwrap{
+  position:absolute;
+  left:0; right:0; bottom:0;
+  padding:14px;
+  display:none;
+  justify-content:center;
+}
+.pickwrap.show{ display:flex; }
+.pick{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--ink);
+  background:rgba(247,243,234,.94);
+  border:0;
+  border-radius:100px;
+  padding:9px 16px;
+  cursor:pointer;
+}
+.pick:hover{ background:#fff; }
+.pick:focus-visible{ outline:2px solid var(--lamp); outline-offset:3px; }
+
+/* the wide lip carries the controls */
+.lip{
+  padding:16px 2px 22px;
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+}
+
+.brandrow{
+  display:flex;
+  align-items:center;
+  gap:11px;
+}
+.wordmark{
+  margin:0;
+  font-family:var(--display);
+  font-weight:800;
+  font-size:21px;
+  line-height:1;
+  letter-spacing:-.035em;
+  color:var(--ink);
+  white-space:nowrap;
+}
+.stripe{
+  display:flex;
+  height:15px;
+  width:30px;
+  border-radius:1px;
+  overflow:hidden;
+  flex:0 0 auto;
+}
+.stripe i{ flex:1; }
+.stripe i:nth-child(1){ background:#C4362F }
+.stripe i:nth-child(2){ background:#E4772C }
+.stripe i:nth-child(3){ background:#E8B62C }
+.stripe i:nth-child(4){ background:#4E9E62 }
+.stripe i:nth-child(5){ background:#2F6FAF }
+
+.readout{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:7px;
+  flex:1 1 auto;
+  min-width:0;
+}
+.lamp{
+  flex:0 0 auto;
+  width:8px; height:8px;
+  border-radius:50%;
+  background:var(--paper-3);
+  transition:background .25s, box-shadow .25s;
+}
+.lamp.lit{ background:#3FA36B; box-shadow:0 0 0 3px rgba(63,163,107,.16); }
+.status{
+  font-size:10px;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* filters */
+.filters{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.chip{
+  flex:0 0 auto;
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.05em;
+  color:var(--ink-soft);
+  background:transparent;
+  border:1px solid var(--paper-3);
+  border-radius:100px;
+  padding:6px 11px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .16s, color .16s, border-color .16s;
+}
+.chip:hover{ border-color:var(--ink-faint); color:var(--ink); }
+.chip:focus-visible{ outline:2px solid var(--lamp); outline-offset:2px; }
+.chip[aria-pressed="true"]{
+  background:var(--ink);
+  border-color:var(--ink);
+  color:var(--paper);
+}
+
+.shutterrow{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  padding-top:3px;
+}
+.shutter{
+  width:62px; height:62px;
+  border-radius:50%;
+  border:0;
+  cursor:pointer;
+  background:var(--ink);
+  box-shadow:inset 0 0 0 3px var(--paper), inset 0 0 0 4.5px var(--ink), 0 4px 12px rgba(0,0,0,.28);
+  transition:transform .1s ease, opacity .2s ease;
+}
+.shutter:hover{ transform:scale(1.04); }
+.shutter:active,
+.shutter.push{ transform:scale(.92); }
+.shutter:focus-visible{ outline:2px solid var(--lamp); outline-offset:5px; }
+.shutter[disabled]{ cursor:wait; opacity:.4; transform:none; }
+
+.mute{
+  width:32px; height:32px;
+  border-radius:50%;
+  border:1px solid var(--paper-3);
+  background:transparent;
+  color:var(--ink-soft);
+  font-size:13px;
+  cursor:pointer;
+}
+.mute:hover{ color:var(--ink); border-color:var(--ink-faint); }
+.mute:focus-visible{ outline:2px solid var(--lamp); outline-offset:2px; }
+.mute.back{
+  display:grid;
+  place-items:center;
+  text-decoration:none;
+  font-size:15px;
+}
+
+/* ---------- chute + stage ---------- */
+
+.chute{
+  position:relative;
+  z-index:9;
+  margin-top:0;
+  width:min(452px,92vw);
+  height:22px;
+  border-radius:0 0 5px 5px;
+  background:linear-gradient(180deg,var(--paper-2),#CFC6B4);
+  box-shadow:0 12px 24px rgba(0,0,0,.42);
+  display:grid;
+  place-items:center;
+}
+.chute .mouth{
+  width:calc(var(--pw) + 14px);
+  max-width:88%;
+  height:7px;
+  border-radius:100px;
+  background:#191512;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.8);
+}
+
+.stage{
+  position:relative;
+  z-index:8;
+  width:min(452px,92vw);
+  min-height:120px;
+  padding-top:48px;
+  display:flex;
+  justify-content:center;
+  perspective:1400px;
+  transition:min-height .5s ease;
+}
+.stage.loaded{ min-height:calc(var(--ph) + 92px); }
+
+.hint{
+  position:absolute;
+  top:calc(50% - 8px);
+  left:0; right:0;
+  text-align:center;
+  font-size:10.5px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:rgba(247,243,234,.34);
+  pointer-events:none;
+}
+
+.printer{
+  position:absolute;
+  top:0; left:50%;
+  width:var(--pw); height:var(--ph);
+  margin-left:calc(var(--pw) / -2);
+  overflow:hidden;
+  display:none;
+}
+.printer.on{ display:block; }
+.printer .card{ position:absolute; inset:0; transform:translateY(-101%); }
+@keyframes grind{
+  0%{ transform:translateY(-101%) }
+  12%{ transform:translateY(-88%) }
+  16%{ transform:translateY(-90%) }
+  38%{ transform:translateY(-58%) }
+  43%{ transform:translateY(-60%) }
+  70%{ transform:translateY(-22%) }
+  74%{ transform:translateY(-24%) }
+  100%{ transform:translateY(0) }
+}
+.printer.on .card{ animation:grind 2200ms cubic-bezier(.4,.02,.5,1) forwards; }
+
+.holder{ transform-style:preserve-3d; display:none; }
+.holder.on{ display:block; }
+@keyframes settle{
+  0%{ transform:translateY(-48px) rotate(0deg) }
+  62%{ transform:translateY(7px) rotate(-3.2deg) }
+  100%{ transform:translateY(0) rotate(-2deg) }
+}
+.holder.on{ animation:settle 700ms cubic-bezier(.3,.9,.35,1) both; }
+.holder.zoomed{ animation:none; transform:scale(var(--zoom,1)); }
+
+/* ---------- the print ---------- */
+
+.polaroid{
+  position:relative;
+  width:var(--pw); height:var(--ph);
+  transform-style:preserve-3d;
+  cursor:zoom-in;
+  touch-action:none;
+  user-select:none;
+}
+.polaroid.grabbing{ cursor:grabbing; }
+.holder.zoomed .polaroid{ cursor:grab; }
+
+.face{
+  position:absolute; inset:0;
+  backface-visibility:hidden;
+  border-radius:3px;
+  padding:17px 17px 81px;
+  box-shadow:0 22px 42px rgba(0,0,0,.55), 0 2px 5px rgba(0,0,0,.4);
+}
+.face.front{ background:linear-gradient(168deg,var(--paper) 0%, #F0EBE0 62%, var(--paper-2) 100%); }
+.face.back{
+  transform:rotateY(180deg);
+  padding:19px 19px 20px;
+  background:linear-gradient(168deg,#F2EDE2 0%, var(--paper-2) 100%);
+  display:flex;
+  flex-direction:column;
+}
+
+.shot{
+  position:relative;
+  width:100%;
+  aspect-ratio:1;
+  border-radius:1px;
+  overflow:hidden;
+  background:#15120F;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.3);
+}
+.shot img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+@keyframes develop{ 0%{opacity:1} 100%{opacity:0} }
+.emulsion{
+  position:absolute; inset:0;
+  background:linear-gradient(160deg,#4A5348,#2E3830 60%,#1D241F);
+  pointer-events:none;
+  opacity:0;
+}
+.developing .emulsion{ animation:develop 4200ms ease-in forwards; }
+@keyframes bloom{
+  0%{ filter:contrast(.55) saturate(.15) brightness(1.5) }
+  40%{ filter:contrast(.8) saturate(.55) brightness(1.14) }
+  100%{ filter:none }
+}
+.developing .shot img{ animation:bloom 4200ms ease-in forwards; }
+
+.caption{
+  position:absolute;
+  left:19px; right:19px; bottom:26px;
+  font-family:var(--hand);
+  font-size:21px;
+  color:#22303D;
+  text-align:center;
+  opacity:.88;
+  pointer-events:none;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+
+.stampline{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:8px;
+  font-size:8px;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+  color:var(--ink-faint);
+  border-bottom:1px solid rgba(0,0,0,.1);
+  padding-bottom:7px;
+}
+.note{
+  flex:1 1 auto;
+  margin-top:13px;
+  width:100%;
+  border:0;
+  resize:none;
+  background:repeating-linear-gradient(180deg,
+    rgba(0,0,0,0) 0 33px, rgba(34,48,61,.15) 33px 34px);
+  font-family:var(--hand);
+  font-size:25px;
+  line-height:34px;
+  color:#22303D;
+  padding:0 2px;
+  outline:0;
+  cursor:text;
+}
+.note::placeholder{ color:rgba(34,48,61,.28); }
+.note:focus{ background-color:rgba(240,185,72,.1); }
+.note[readonly]{ cursor:zoom-in; }
+.backfoot{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  font-size:8px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:var(--ink-faint);
+  padding-top:8px;
+}
+.count-chars{ font-variant-numeric:tabular-nums; }
+
+/* ---------- focused view ---------- */
+
+.lightbox{
+  position:fixed;
+  inset:0;
+  z-index:65;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:transparent;
+  opacity:0;
+  transition:opacity .32s ease;
+}
+.lbveil{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  /* the blur lives on its own layer, so the 3D card above it never sits
+     inside a filtered ancestor; the gradient carries the look on its own
+     where backdrop-filter is unsupported */
+  background:radial-gradient(120% 90% at 50% 45%, rgba(26,21,17,.88), rgba(10,8,7,.95));
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.lightbox.on{ display:flex; }
+.lightbox.shown{ opacity:1; }
+.lightstage{
+  position:relative;
+  z-index:1;
+  perspective:calc(1400px * var(--zoom,1));
+  display:grid;
+  place-items:center;
+}
+.closer{
+  position:absolute;
+  top:22px; right:22px;
+  z-index:2;
+  width:40px; height:40px;
+  border-radius:50%;
+  border:1px solid rgba(247,243,234,.26);
+  background:rgba(247,243,234,.07);
+  color:var(--paper);
+  font-size:17px;
+  line-height:1;
+  cursor:pointer;
+}
+.closer:hover{ background:rgba(247,243,234,.16); }
+.closer:focus-visible{ outline:2px solid var(--lamp); outline-offset:3px; }
+.lbhint{
+  position:absolute;
+  left:0; right:0; bottom:26px;
+  z-index:2;
+  text-align:center;
+  font-size:10px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:rgba(247,243,234,.4);
+  pointer-events:none;
+}
+
+/* ---------- drying wire ---------- */
+
+.wire{
+  position:relative;
+  z-index:8;
+  margin-top:30px;
+  width:min(780px,92vw);
+  min-height:92px;
+  display:none;
+}
+.wire.on{ display:block; }
+.wire::before{
+  content:"";
+  position:absolute;
+  left:0; right:0; top:6px;
+  height:1px;
+  background:linear-gradient(90deg,rgba(0,0,0,0),rgba(247,243,234,.3) 12%,rgba(247,243,234,.3) 88%,rgba(0,0,0,0));
+}
+.wire .rail{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:15px;
+  padding-top:6px;
+}
+.clip{
+  position:relative;
+  width:62px;
+  padding:5px 5px 12px;
+  border:0;
+  border-radius:2px;
+  background:var(--paper);
+  box-shadow:0 8px 16px rgba(0,0,0,.45);
+  cursor:pointer;
+  transform-origin:top center;
+  transition:transform .18s ease, filter .18s ease;
+  filter:brightness(.8);
+}
+.clip img{ width:100%; height:52px; object-fit:cover; display:block; }
+.clip::before{
+  content:"";
+  position:absolute;
+  top:-8px; left:50%;
+  width:8px; height:15px;
+  margin-left:-4px;
+  border-radius:2px;
+  background:linear-gradient(180deg,#C8A96B,#8A7238);
+  box-shadow:0 1px 2px rgba(0,0,0,.45);
+}
+.clip:nth-child(odd){ transform:rotate(-3deg); }
+.clip:nth-child(even){ transform:rotate(2.5deg); }
+.clip:hover{ filter:brightness(1); transform:rotate(0deg) translateY(-3px); }
+.clip:focus-visible{ outline:2px solid var(--lamp); outline-offset:4px; }
+.clip.active{ filter:brightness(1); box-shadow:0 8px 16px rgba(0,0,0,.45), 0 0 0 2px var(--lamp); }
+
+.colophon{
+  margin-top:40px;
+  font-size:10px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:rgba(247,243,234,.28);
+  text-align:center;
+  z-index:8;
+}
+
+@media (max-width:520px){
+  :root{ --pw:250px; --ph:calc(var(--pw) + 54px); }
+  .face{ padding:14px 14px 68px; }
+  .face.back{ padding:16px 16px 17px; }
+  .caption{ left:16px; right:16px; bottom:22px; font-size:18px; }
+  .note{ font-size:22px; line-height:30px;
+    background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 29px, rgba(34,48,61,.15) 29px 30px); }
+  .automat{ margin-top:92px; }
+  .wordmark{ font-size:18px; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .curtain{ transition-duration:.24s; }
+  .printer.on .card{ animation-duration:.4s; }
+  .holder.on{ animation-duration:.2s; }
+  .developing .emulsion,
+  .developing .shot img{ animation-duration:.9s; }
+  .flash.fire{ animation-duration:.24s; }
+  .lightbox{ transition-duration:.01s; }
+}
+</style>
+
+<div class="booth" id="booth">
+  <div class="valance"></div>
+  <div class="curtain curtain--l"></div>
+  <div class="curtain curtain--r"></div>
+  <div class="seam" id="seam"></div>
+
+  <section class="automat">
+    <div class="window">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="standin" width="600" height="600" hidden></canvas>
+      <img id="stillview" alt="" hidden>
+      <div class="pickwrap" id="pickwrap">
+        <button class="pick" id="pick" type="button">Load a photo instead</button>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
+    </div>
+
+    <div class="lip">
+      <div class="brandrow">
+        <span class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <h1 class="wordmark">Photo Automat</h1>
+        <span class="readout">
+          <span class="lamp" id="lamp"></span>
+          <span class="status" id="status">Waking up&hellip;</span>
+        </span>
+      </div>
+
+      <div class="filters" id="filters" role="group" aria-label="Film stock"></div>
+
+      <div class="shutterrow">
+        <a class="mute back" href="/" title="Back to the gallery"
+           aria-label="Back to the gallery">&#8592;</a>
+        <button class="shutter" id="shutter" type="button" aria-label="Take a photo"></button>
+        <button class="mute" id="mute" type="button" aria-label="Mute booth sounds" title="Booth sounds">&#9835;</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="chute"><div class="mouth"></div></div>
+
+  <div class="stage" id="stage">
+    <div class="hint" id="hint">Press the button. Mind the curtain.</div>
+
+    <div class="printer" id="printer">
+      <div class="card">
+        <div class="face front">
+          <div class="shot"><img id="printimg" alt=""></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="holder" id="holder">
+      <div class="polaroid" id="polaroid">
+        <div class="face front" id="front">
+          <div class="shot" id="shot">
+            <img id="photo" alt="Your photobooth portrait">
+            <div class="emulsion"></div>
+          </div>
+          <div class="caption" id="caption"></div>
+        </div>
+        <div class="face back" id="back">
+          <div class="stampline">
+            <span id="stampfilm">Photo Automat</span>
+            <span id="stamp"></span>
+          </div>
+          <textarea class="note" id="note" maxlength="140" rows="3" readonly
+            placeholder="write something on the back&hellip;"></textarea>
+          <div class="backfoot">
+            <span>Click to turn it over</span>
+            <span class="count-chars" id="chars">0/140</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wire" id="wire"><div class="rail" id="rail"></div></div>
+
+  <p class="colophon" id="colophon" hidden>Click a print to open it</p>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <div class="lbveil"></div>
+  <button class="closer" id="closer" type="button" aria-label="Close">&#10005;</button>
+  <div class="lightstage" id="lightstage"></div>
+  <p class="lbhint">Drag to spin &middot; click to flip &middot; esc to close</p>
+</div>
+
+<div class="count" id="countdown"></div>
+<div class="flash" id="flash"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  var booth=$('booth'), seam=$('seam'), flash=$('flash'), countdown=$('countdown');
+  var lamp=$('lamp'), status=$('status');
+  var video=$('video'), standin=$('standin'), stillview=$('stillview');
+  var pickwrap=$('pickwrap'), pick=$('pick'), file=$('file');
+  var filtersBox=$('filters'), shutter=$('shutter'), mute=$('mute');
+  var stage=$('stage'), hint=$('hint'), colophon=$('colophon');
+  var printer=$('printer'), printimg=$('printimg');
+  var holder=$('holder'), polaroid=$('polaroid'), front=$('front'), back=$('back');
+  var shot=$('shot'), photo=$('photo'), caption=$('caption');
+  var stamp=$('stamp'), stampfilm=$('stampfilm'), note=$('note'), chars=$('chars');
+  var wire=$('wire'), rail=$('rail');
+  var lightbox=$('lightbox'), lightstage=$('lightstage'), closer=$('closer');
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var SIZE = 760;
+
+  function clamp255(v){ return v < 0 ? 0 : v > 255 ? 255 : v; }
+
+  /* ---------------- film stocks -------------------------------------------
+     Each stock grades one pixel and says how much grain, vignette, bloom and
+     dust belongs to it. `css` is the cheap live-preview approximation; `px`
+     is the real thing, run once over the captured frame.                    */
+
+  var FILTERS = [
+    {
+      id:'vintage', label:'Vintage',
+      css:'sepia(.34) saturate(.8) contrast(1.05) brightness(.96)',
+      grain:26, vig:.60, bloom:.20, dust:1,
+      px:function(r,g,b){
+        var sr=r*0.393+g*0.769+b*0.189, sg=r*0.349+g*0.686+b*0.168, sb=r*0.272+g*0.534+b*0.131;
+        r=r*0.45+sr*0.55; g=g*0.45+sg*0.55; b=b*0.45+sb*0.55;
+        return [ (20+r*0.90)*1.05, 17+g*0.87, (14+b*0.80)*0.93 ];
+      }
+    },
+    {
+      id:'noir', label:'Noir',
+      css:'grayscale(1) contrast(1.32) brightness(.96)',
+      grain:34, vig:.70, bloom:.10, dust:1,
+      px:function(r,g,b){
+        var y = r*0.2126 + g*0.7152 + b*0.0722;
+        y = (y-128)*1.38 + 128;
+        return [y,y,y];
+      }
+    },
+    {
+      id:'p600', label:'Polaroid 600',
+      css:'saturate(1.06) contrast(.9) brightness(1.06)',
+      grain:18, vig:.40, bloom:.16, dust:0,
+      px:function(r,g,b){
+        /* milky lifted blacks, warm highlights, a cyan bias in the shadows */
+        r=28+r*0.86; g=30+g*0.86; b=38+b*0.84;
+        return [ (r-128)*0.92+136, (g-128)*0.92+132, (b-128)*0.92+122 ];
+      }
+    },
+    {
+      id:'bleached', label:'Sun-bleached',
+      css:'saturate(.55) contrast(.88) brightness(1.1)',
+      grain:22, vig:.32, bloom:.22, dust:1,
+      px:function(r,g,b){
+        var y = r*0.2126 + g*0.7152 + b*0.0722;
+        r=r*0.55+y*0.45; g=g*0.55+y*0.45; b=b*0.55+y*0.45;
+        return [ (42+r*0.80)*1.04, (38+g*0.79)*0.99, (44+b*0.78)*1.03 ];
+      }
+    },
+    {
+      id:'chrome', label:'Chrome',
+      css:'saturate(1.3) contrast(1.12)',
+      grain:7, vig:.26, bloom:0, dust:0,
+      px:function(r,g,b){
+        var y = r*0.2126 + g*0.7152 + b*0.0722;
+        r=y+(r-y)*1.34; g=y+(g-y)*1.34; b=y+(b-y)*1.38;
+        return [ (r-128)*1.12+128, (g-128)*1.12+128, ((b-128)*1.14+128)*1.02 ];
+      }
+    },
+    {
+      id:'cyanotype', label:'Cyanotype',
+      css:'grayscale(1) sepia(1) hue-rotate(158deg) saturate(2.6) contrast(1.08)',
+      grain:20, vig:.50, bloom:.12, dust:1,
+      px:function(r,g,b){
+        var y = r*0.2126 + g*0.7152 + b*0.0722;
+        y = clamp255((y-128)*1.14 + 128) / 255;
+        return [ 12+y*140, 40+y*176, 78+y*172 ];
+      }
+    }
+  ];
+
+  var active = 0;
+
+  function film(){ return FILTERS[active]; }
+
+  function buildFilters(){
+    FILTERS.forEach(function(f, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = f.label;
+      b.setAttribute('aria-pressed', i === active ? 'true' : 'false');
+      b.addEventListener('click', function(){ setFilter(i); });
+      filtersBox.appendChild(b);
+    });
+  }
+
+  function setFilter(i){
+    if(i === active) return;
+    active = i;
+    var chips = filtersBox.querySelectorAll('.chip');
+    for(var k = 0; k < chips.length; k++){
+      chips[k].setAttribute('aria-pressed', k === i ? 'true' : 'false');
+    }
+    preview();
+    clack(0.07, 2600);
+  }
+
+  function preview(){
+    var css = film().css;
+    video.style.filter = css;
+    standin.style.filter = css;
+    stillview.style.filter = css;
+  }
+
+  /* ---------------- sound: synthesised, no assets ------------------------ */
+
+  var audio = null, soundOn = true;
+
+  function ac(){
+    if(!audio){
+      var C = window.AudioContext || window.webkitAudioContext;
+      if(!C) return null;
+      audio = new C();
+    }
+    if(audio.state === 'suspended') audio.resume();
+    return audio;
+  }
+
+  function noise(dur){
+    var a = ac();
+    var n = Math.floor(a.sampleRate * dur);
+    var buf = a.createBuffer(1, n, a.sampleRate);
+    var d = buf.getChannelData(0);
+    for(var i = 0; i < n; i++) d[i] = Math.random()*2 - 1;
+    var src = a.createBufferSource();
+    src.buffer = buf;
+    return src;
+  }
+
+  function whoosh(dur, f0, f1, gain){
+    if(!soundOn || !ac()) return;
+    var a = audio, t = a.currentTime;
+    var src = noise(dur), flt = a.createBiquadFilter(), g = a.createGain();
+    flt.type = 'bandpass'; flt.Q.value = 0.8;
+    flt.frequency.setValueAtTime(f0, t);
+    flt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + dur*0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(flt); flt.connect(g); g.connect(a.destination);
+    src.start(t); src.stop(t + dur);
+  }
+
+  function clack(gain, freq){
+    if(!soundOn || !ac()) return;
+    var a = audio, t = a.currentTime;
+    var src = noise(0.06), flt = a.createBiquadFilter(), g = a.createGain();
+    flt.type = 'highpass'; flt.frequency.value = freq || 1800;
+    g.gain.setValueAtTime(gain || 0.3, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    src.connect(flt); flt.connect(g); g.connect(a.destination);
+    src.start(t); src.stop(t + 0.07);
+  }
+
+  function tick(){
+    if(!soundOn || !ac()) return;
+    var a = audio, t = a.currentTime;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = 'square';
+    o.frequency.setValueAtTime(680, t);
+    o.frequency.exponentialRampToValueAtTime(220, t + 0.09);
+    g.gain.setValueAtTime(0.085, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + 0.13);
+  }
+
+  function whir(dur){
+    if(!soundOn || !ac()) return;
+    var a = audio, t = a.currentTime;
+    var o = a.createOscillator(), g = a.createGain();
+    var lfo = a.createOscillator(), lg = a.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(72, t);
+    o.frequency.linearRampToValueAtTime(88, t + dur);
+    lfo.type = 'square'; lfo.frequency.value = 26; lg.gain.value = 0.035;
+    lfo.connect(lg); lg.connect(g.gain);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.055, t + 0.12);
+    g.gain.setValueAtTime(0.055, t + dur - 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur);
+    lfo.start(t); lfo.stop(t + dur);
+  }
+
+  mute.addEventListener('click', function(){
+    soundOn = !soundOn;
+    mute.innerHTML = soundOn ? '&#9835;' : '&#215;';
+    mute.setAttribute('aria-label', soundOn ? 'Mute booth sounds' : 'Unmute booth sounds');
+    mute.style.opacity = soundOn ? '' : '.45';
+  });
+
+  /* ---------------- the subject ------------------------------------------ */
+
+  var mode = 'none';
+  var still = new Image();
+
+  function say(t){ status.textContent = t; }
+
+  function drawEmptyBooth(){
+    var g = standin.getContext('2d');
+    var W = standin.width, H = standin.height;
+    g.fillStyle = '#241017';
+    g.fillRect(0, 0, W, H);
+    for(var x = 0; x < W; x++){
+      var f = Math.sin(x*0.055) * Math.sin(x*0.017 + 1.2);
+      var v = 0.5 + f*0.5;
+      g.fillStyle = 'rgb(' + Math.round(70+v*95) + ',' + Math.round(14+v*24) + ',' + Math.round(28+v*30) + ')';
+      g.fillRect(x, 0, 1, H*0.78);
+    }
+    var fl = g.createLinearGradient(0, H*0.78, 0, H);
+    fl.addColorStop(0, '#2B211A');
+    fl.addColorStop(1, '#120D0A');
+    g.fillStyle = fl;
+    g.fillRect(0, H*0.78, W, H*0.22);
+    var pool = g.createRadialGradient(W*0.5, H*0.40, 10, W*0.5, H*0.40, W*0.52);
+    pool.addColorStop(0, 'rgba(245,185,66,.20)');
+    pool.addColorStop(1, 'rgba(245,185,66,0)');
+    g.fillStyle = pool;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0E0A08';
+    g.fillRect(W*0.40, H*0.62, W*0.20, H*0.035);
+    g.fillRect(W*0.425, H*0.655, W*0.018, H*0.15);
+    g.fillRect(W*0.557, H*0.655, W*0.018, H*0.15);
+    g.fillRect(W*0.415, H*0.72, W*0.17, H*0.014);
+  }
+
+  function startStatic(){
+    standin.hidden = false;
+    video.hidden = true;
+    drawEmptyBooth();
+  }
+
+  function tryCamera(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      mode = 'none'; startStatic();
+      pickwrap.classList.add('show'); lamp.classList.add('lit');
+      say('No camera on this device');
+      return;
+    }
+    say('Asking for the camera\u2026');
+    navigator.mediaDevices.getUserMedia({
+      video:{ width:{ideal:1280}, height:{ideal:1280}, facingMode:'user' }, audio:false
+    })
+      .then(function(stream){ video.srcObject = stream; return video.play(); })
+      .then(function(){
+        mode = 'live';
+        video.hidden = false; standin.hidden = true; stillview.hidden = true;
+        pickwrap.classList.remove('show'); lamp.classList.add('lit');
+        say('Ready when you are');
+      })
+      .catch(function(){
+        mode = 'none'; startStatic();
+        pickwrap.classList.add('show'); lamp.classList.add('lit');
+        say('No camera \u2014 using the booth');
+      });
+  }
+
+  pick.addEventListener('click', function(){ file.click(); });
+
+  file.addEventListener('change', function(){
+    var f = file.files && file.files[0];
+    if(!f) return;
+    var url = URL.createObjectURL(f);
+    still.onload = function(){
+      mode = 'still';
+      stillview.src = url; stillview.hidden = false;
+      video.hidden = true; standin.hidden = true;
+      pickwrap.classList.remove('show');
+      say('Photo loaded \u2014 ready when you are');
+    };
+    still.onerror = function(){ say('That file would not open'); };
+    still.src = url;
+  });
+
+  /* ---------------- exposure --------------------------------------------- */
+
+  function source(){
+    if(mode === 'live' && video.videoWidth) return { el:video, w:video.videoWidth, h:video.videoHeight, mirror:true };
+    if(mode === 'still' && still.naturalWidth) return { el:still, w:still.naturalWidth, h:still.naturalHeight, mirror:false };
+    return null;
+  }
+
+  function expose(){
+    var f = film();
+    var c = document.createElement('canvas');
+    c.width = c.height = SIZE;
+    var g = c.getContext('2d');
+    var src = source();
+
+    if(src){
+      var r = Math.max(SIZE/src.w, SIZE/src.h);
+      var dw = src.w*r, dh = src.h*r;
+      g.save();
+      if(src.mirror){ g.translate(SIZE, 0); g.scale(-1, 1); }
+      g.drawImage(src.el, (SIZE-dw)/2, (SIZE-dh)/2, dw, dh);
+      g.restore();
+    }else{
+      drawEmptyBooth();
+      g.drawImage(standin, 0, 0, SIZE, SIZE);
+    }
+
+    var img = g.getImageData(0, 0, SIZE, SIZE);
+    var d = img.data;
+    var cx = SIZE/2, cy = SIZE/2, maxd = Math.sqrt(cx*cx + cy*cy);
+    var grade = f.px, grain = f.grain, vigAmt = f.vig;
+
+    for(var i = 0, p = 0; i < d.length; i += 4, p++){
+      var out = grade(d[i], d[i+1], d[i+2]);
+      var rr = out[0], gg = out[1], bb = out[2];
+
+      var dx = (p % SIZE) - cx, dy = ((p / SIZE) | 0) - cy;
+      var dist = Math.sqrt(dx*dx + dy*dy) / maxd;
+      var vig = 1 - Math.pow(Math.max(0, dist - 0.42) / 0.58, 1.7) * vigAmt;
+      rr *= vig; gg *= vig; bb *= vig;
+
+      var n = (Math.random() - 0.5) * grain;
+      d[i]   = clamp255(rr + n);
+      d[i+1] = clamp255(gg + n);
+      d[i+2] = clamp255(bb + n);
+    }
+    g.putImageData(img, 0, 0);
+
+    if(f.bloom){
+      var bl = g.createRadialGradient(SIZE*0.34, SIZE*0.26, 10, SIZE*0.34, SIZE*0.26, SIZE*0.72);
+      bl.addColorStop(0, 'rgba(255,244,214,' + f.bloom + ')');
+      bl.addColorStop(1, 'rgba(255,244,214,0)');
+      g.fillStyle = bl;
+      g.fillRect(0, 0, SIZE, SIZE);
+    }
+
+    if(f.dust){
+      g.globalAlpha = 0.10;
+      g.strokeStyle = '#FFF6E2';
+      for(var s = 0; s < 4; s++){
+        var sx = Math.random()*SIZE;
+        g.beginPath();
+        g.moveTo(sx, Math.random()*SIZE*0.4);
+        g.lineTo(sx + (Math.random()-0.5)*8, Math.random()*SIZE*0.5 + SIZE*0.5);
+        g.lineWidth = Math.random() < 0.5 ? 1 : 2;
+        g.stroke();
+      }
+      g.globalAlpha = 0.16;
+      for(var k = 0; k < 26; k++){
+        g.fillStyle = Math.random() < 0.5 ? '#FFF6E2' : '#1A120C';
+        g.beginPath();
+        g.arc(Math.random()*SIZE, Math.random()*SIZE, Math.random()*1.8, 0, 6.284);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+
+    return c.toDataURL('image/jpeg', 0.9);
+  }
+
+  /* ---------------- the sequence ----------------------------------------- */
+
+  var prints = [];
+  var current = -1;
+  var busy = false;
+
+  function wait(ms){
+    return new Promise(function(res){ setTimeout(res, reduced ? Math.min(ms, 160) : ms); });
+  }
+
+  function dateStamp(){
+    var d = new Date();
+    var m = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    return String(d.getDate()).padStart(2,'0') + ' ' + m[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  function run(){
+    if(busy) return;
+    busy = true;
+    shutter.disabled = true;
+    shutter.classList.add('push');
+    clack(0.3, 1500);
+    setTimeout(function(){ shutter.classList.remove('push'); }, 150);
+
+    var frame = null;
+    var shotFilm = film().label;
+
+    say('Curtain\u2026');
+    hint.style.opacity = '0';
+    booth.classList.add('closed');
+    whoosh(1.5, 900, 160, 0.055);
+
+    wait(reduced ? 200 : 1500)
+      .then(function(){
+        seam.style.transition = 'opacity .3s';
+        seam.style.opacity = '.5';
+        var n = 3;
+        function beat(){
+          if(n === 0) return Promise.resolve();
+          countdown.textContent = String(n);
+          countdown.classList.remove('on');
+          void countdown.offsetWidth;
+          countdown.classList.add('on');
+          tick();
+          n--;
+          return wait(900).then(beat);
+        }
+        return beat();
+      })
+      .then(function(){
+        countdown.textContent = '';
+        say('Hold still\u2026');
+        frame = expose();
+        flash.classList.remove('fire');
+        void flash.offsetWidth;
+        flash.classList.add('fire');
+        seam.style.opacity = '1';
+        clack(0.5, 2600);
+        whoosh(0.4, 4000, 500, 0.05);
+        return wait(620);
+      })
+      .then(function(){
+        seam.style.opacity = '0';
+        booth.classList.remove('closed');
+        whoosh(1.5, 200, 1100, 0.045);
+        return wait(reduced ? 160 : 900);
+      })
+      .then(function(){
+        say('Printing\u2026');
+        printimg.src = frame;
+        printimg.style.filter = 'none';
+        stage.classList.add('loaded');
+        holder.classList.remove('on');
+        printer.classList.remove('on');
+        void printer.offsetWidth;
+        printer.classList.add('on');
+        whir(reduced ? 0.4 : 2.2);
+        return wait(reduced ? 400 : 2200);
+      })
+      .then(function(){
+        printer.classList.remove('on');
+        adopt({ url:frame, msg:'', stamp:dateStamp(), film:shotFilm }, true);
+        clack(0.16, 900);
+        say('Ready when you are');
+        busy = false;
+        shutter.disabled = false;
+      })
+      .catch(function(){
+        busy = false;
+        shutter.disabled = false;
+        booth.classList.remove('closed');
+        say('The booth jammed \u2014 press again');
+      });
+  }
+
+  shutter.addEventListener('click', run);
+
+  /* ---------------- prints ------------------------------------------------ */
+
+  function adopt(print, isNew){
+    if(isNew){
+      prints.push(print);
+      current = prints.length - 1;
+    }
+    photo.src = print.url;
+    note.value = print.msg;
+    caption.textContent = print.msg;
+    stamp.textContent = print.stamp;
+    stampfilm.textContent = print.film;
+    chars.textContent = print.msg.length + '/140';
+
+    rotX = 0; rotY = 0; velX = 0; velY = 0; flipTo = null;
+    apply();
+
+    holder.classList.remove('on');
+    void holder.offsetWidth;
+    holder.classList.add('on');
+
+    shot.classList.remove('developing');
+    if(isNew){
+      void shot.offsetWidth;
+      shot.classList.add('developing');
+    }
+
+    hint.style.display = 'none';
+    colophon.hidden = false;
+    drawWire();
+    kick();
+
+    if(isNew && !zoomed){
+      var r = holder.getBoundingClientRect();
+      if(r.top < 60 || r.bottom > window.innerHeight - 20){
+        holder.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block:'center' });
+      }
+    }
+  }
+
+  function drawWire(){
+    if(!prints.length) return;
+    wire.classList.add('on');
+    rail.innerHTML = '';
+    prints.forEach(function(p, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'clip' + (i === current ? ' active' : '');
+      b.title = p.film + ' \u00b7 ' + p.stamp;
+      b.setAttribute('aria-label', 'Show print ' + (i+1) + ', ' + p.film);
+      var im = document.createElement('img');
+      im.src = p.url; im.alt = '';
+      b.appendChild(im);
+      b.addEventListener('click', function(){
+        if(i === current) return;
+        current = i;
+        adopt(prints[i], false);
+        clack(0.12, 2200);
+      });
+      rail.appendChild(b);
+    });
+  }
+
+  /* ---------------- writing on the back ---------------------------------- */
+
+  note.addEventListener('input', function(){
+    var v = note.value;
+    chars.textContent = v.length + '/140';
+    caption.textContent = v;
+    if(prints[current]) prints[current].msg = v;
+  });
+
+  note.addEventListener('pointerdown', function(e){
+    if(document.activeElement === note) e.stopPropagation();
+  });
+
+  note.addEventListener('keydown', function(e){
+    if(e.key === 'Escape') note.blur();
+    e.stopPropagation();
+  });
+
+  /* ---------------- focused view ----------------------------------------- */
+
+  var zoomed = false;
+
+  function sizeZoom(){
+    if(!zoomed) return;
+    var w = polaroid.offsetWidth, h = polaroid.offsetHeight;
+    if(!w || !h) return;              /* not laid out yet - nothing to measure */
+    var k = Math.min((window.innerWidth * 0.92) / w, (window.innerHeight * 0.78) / h);
+    k = Math.max(1, Math.min(k, 3.4));
+    holder.style.setProperty('--zoom', k.toFixed(3));
+    lightstage.style.setProperty('--zoom', k.toFixed(3));
+  }
+
+  function openZoom(){
+    if(zoomed || current < 0) return;
+    zoomed = true;
+    lightbox.classList.add('on');     /* display it first, or the card measures 0 */
+    lightstage.appendChild(holder);
+    holder.classList.add('zoomed');
+    sizeZoom();
+    requestAnimationFrame(function(){ lightbox.classList.add('shown'); });
+    note.readOnly = false;
+    document.body.style.overflow = 'hidden';
+    closer.focus({ preventScroll:true });
+    clack(0.1, 1400);
+  }
+
+  function closeZoom(){
+    if(!zoomed) return;
+    zoomed = false;
+    note.blur();
+    note.readOnly = true;
+    document.body.style.overflow = '';
+    lightbox.classList.remove('shown');
+    setTimeout(function(){
+      lightbox.classList.remove('on');
+      holder.classList.remove('zoomed');
+      holder.style.removeProperty('--zoom');
+      stage.appendChild(holder);
+      kick();
+    }, reduced ? 10 : 320);
+    clack(0.08, 1800);
+  }
+
+  closer.addEventListener('click', closeZoom);
+
+  lightbox.addEventListener('click', function(e){
+    if(e.target === lightbox || e.target === lightstage ||
+       e.target.className === 'lbveil') closeZoom();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && zoomed) closeZoom();
+  });
+
+  window.addEventListener('resize', sizeZoom);
+
+  /* ---------------- spin, throw, flip ------------------------------------ */
+
+  var rotX = 0, rotY = 0, velX = 0, velY = 0;
+  var flipTo = null;
+  var dragging = false, moved = 0, lastX = 0, lastY = 0, pid = null;
+  var wantsPen = false;
+  var running = false;
+
+  function apply(){
+    polaroid.style.transform = 'rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg)';
+    var norm = ((rotY % 360) + 360) % 360;
+    var showingBack = norm > 90 && norm < 270;
+    back.style.pointerEvents = showingBack ? 'auto' : 'none';
+    front.style.pointerEvents = showingBack ? 'none' : 'auto';
+    if(!showingBack && document.activeElement === note){
+      var keep = window.scrollY;
+      note.blur();
+      if(window.scrollY !== keep) window.scrollTo(0, keep);
+    }
+  }
+
+  function kick(){
+    if(running) return;
+    running = true;
+    requestAnimationFrame(step);
+  }
+
+  function step(){
+    if(!dragging){
+      if(flipTo !== null){
+        rotY += (flipTo - rotY) * 0.16;
+        if(Math.abs(flipTo - rotY) < 0.4){ rotY = flipTo; flipTo = null; }
+        rotX += (0 - rotX) * 0.16;
+      }else{
+        rotY += velY;
+        rotX += velX;
+        velY *= 0.945;
+        velX *= 0.93;
+        if(Math.abs(velY) < 0.35 && Math.abs(velX) < 0.35){
+          velY = 0; velX = 0;
+          var snap = Math.round(rotY / 180) * 180;
+          rotY += (snap - rotY) * 0.11;
+          rotX += (0 - rotX) * 0.11;
+          if(Math.abs(snap - rotY) < 0.25 && Math.abs(rotX) < 0.25){
+            rotY = ((snap % 360) + 360) % 360;
+            rotX = 0;
+            apply();
+            running = false;
+            return;
+          }
+        }
+      }
+    }
+    apply();
+    requestAnimationFrame(step);
+  }
+
+  polaroid.addEventListener('pointerdown', function(e){
+    wantsPen = zoomed && e.target === note;
+    if(wantsPen) e.preventDefault();
+    dragging = true;
+    moved = 0;
+    lastX = e.clientX; lastY = e.clientY;
+    pid = e.pointerId;
+    velX = 0; velY = 0; flipTo = null;
+    polaroid.classList.add('grabbing');
+    polaroid.setPointerCapture(pid);
+    kick();
+  });
+
+  polaroid.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    var dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    moved += Math.abs(dx) + Math.abs(dy);
+
+    /* the card is scaled up in the focused view, so a pixel of travel should
+       still mean the same amount of turn */
+    var k = zoomed ? 1 / (parseFloat(holder.style.getPropertyValue('--zoom')) || 1) : 1;
+    rotY += dx * 0.55 * k;
+    rotX -= dy * 0.42 * k;
+    if(rotX > 62) rotX = 62;
+    if(rotX < -62) rotX = -62;
+    velY = dx * 0.55 * k;
+    velX = -dy * 0.42 * k;
+  });
+
+  function release(){
+    if(!dragging) return;
+    dragging = false;
+    polaroid.classList.remove('grabbing');
+    if(pid !== null && polaroid.hasPointerCapture(pid)) polaroid.releasePointerCapture(pid);
+    pid = null;
+
+    if(moved < 8){
+      velX = 0; velY = 0;
+      if(!zoomed){
+        openZoom();                       /* a tap on the small print opens it */
+      }else if(wantsPen){
+        note.focus({ preventScroll:true });
+        var end = note.value.length;
+        note.setSelectionRange(end, end);
+      }else{
+        flipTo = Math.round(rotY / 180) * 180 + 180;
+        clack(0.09, 3200);
+      }
+    }
+    wantsPen = false;
+    kick();
+  }
+
+  polaroid.addEventListener('pointerup', release);
+  polaroid.addEventListener('pointercancel', release);
+
+  polaroid.tabIndex = 0;
+  polaroid.setAttribute('aria-label', 'Polaroid print. Enter to open, then Enter to flip and arrow keys to spin.');
+  polaroid.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      if(!zoomed){ openZoom(); return; }
+      flipTo = Math.round(rotY / 180) * 180 + 180;
+      kick();
+    }else if(e.key === 'ArrowLeft'){ velY -= 6; kick(); }
+    else if(e.key === 'ArrowRight'){ velY += 6; kick(); }
+    else if(e.key === 'ArrowUp'){ velX += 5; kick(); }
+    else if(e.key === 'ArrowDown'){ velX -= 5; kick(); }
+  });
+
+  /* ---------------- boot -------------------------------------------------- */
+
+  buildFilters();
+  preview();
+  stamp.textContent = dateStamp();
+  startStatic();
+  setTimeout(tryCamera, 500);
+})();
+</script>

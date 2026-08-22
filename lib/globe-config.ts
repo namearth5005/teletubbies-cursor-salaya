@@ -19,6 +19,7 @@ function thumbnail(url: string): string {
 export const GLOBE_MARKERS: PolaroidMarker[] = GALLERY_PHOTOS.filter((p) => p.coords).map(
   (photo, i) => ({
     id: `spot-${photo.id}`,
+    photoId: photo.id,
     location: photo.coords as [number, number],
     image: thumbnail(photo.imageUrl),
     caption: photo.location?.split(",")[0] ?? photo.title,
