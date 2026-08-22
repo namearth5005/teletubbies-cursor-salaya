@@ -112,11 +112,19 @@ function Pill({
   );
 }
 
-function Outlined({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+function Outlined({
+  children,
+  className = "",
+  size = "hero",
+}: {
+  children: React.ReactNode;
+  className?: string;
+  size?: "hero" | "section";
+}) {
   return (
     <h1
       className={`font-black uppercase leading-[.94] tracking-[-.02em] text-[color:var(--pb-cream)] ${className}`}
-      style={{ textShadow: "var(--pb-outline)" }}
+      style={{ textShadow: size === "hero" ? "var(--pb-outline)" : "var(--pb-outline-sm)" }}
     >
       {children}
     </h1>
@@ -264,7 +272,6 @@ function Pick({
   camera: ReturnType<typeof useCamera>;
   onRun: (live: boolean) => void;
 }) {
-  const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const liveReady = camera.status === "live";
 
   return (
@@ -286,7 +293,7 @@ function Pick({
         <div className="flex flex-wrap">
           <div className="flex min-w-0 flex-1 basis-[420px] flex-col gap-7 p-8">
             <div>
-              <Outlined className="text-[38px] leading-none">
+              <Outlined size="section" className="text-[38px] leading-none">
                 {liveReady ? "sit up straight" : "three photos"}
               </Outlined>
               <p className="mt-3 max-w-[430px] text-[14px] leading-[1.6] text-[rgba(61,19,19,.7)]">
@@ -311,26 +318,28 @@ function Pick({
                         style={{ background: m.photos[i] ? "var(--pb-marker)" : "rgba(61,19,19,.18)" }}
                       />
                     </div>
-                    <input
-                      ref={(el) => {
-                        inputs.current[i] = el;
-                      }}
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) void m.setFileAt(i, f);
-                        // Reset so re-picking the same file still fires change.
-                        e.target.value = "";
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => inputs.current[i]?.click()}
-                      aria-label={m.photos[i] ? `Replace shot ${i + 1}` : `Choose shot ${i + 1}`}
-                      className="relative h-[160px] w-[140px] cursor-pointer overflow-hidden border-2 border-[color:var(--pb-ink)] bg-[color:var(--pb-paper)] p-0 shadow-[5px_5px_0_rgba(61,19,19,.14)] transition-[transform,box-shadow] duration-150 hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[8px_8px_0_var(--pb-pink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--pb-ink)]"
+                    {/*
+                      A label wrapping the input, not a button calling .click()
+                      on a ref. The native pairing opens the picker with no
+                      JavaScript in the path — nothing to be null, nothing to
+                      mis-fire — and it stays keyboard reachable because the
+                      input itself is still focusable.
+                    */}
+                    <label
+                      className="relative flex h-[160px] w-[140px] cursor-pointer items-center justify-center overflow-hidden border-2 border-[color:var(--pb-ink)] bg-[color:var(--pb-paper)] shadow-[5px_5px_0_rgba(61,19,19,.14)] transition-[transform,box-shadow] duration-150 hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[8px_8px_0_var(--pb-pink)] focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[color:var(--pb-ink)]"
                     >
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        aria-label={m.photos[i] ? `Replace shot ${i + 1}` : `Choose shot ${i + 1}`}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void m.setFileAt(i, f);
+                          // Reset so re-picking the same file still fires change.
+                          e.target.value = "";
+                        }}
+                      />
                       {m.photos[i] ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={m.photos[i] as string} alt="" className="block h-full w-full object-cover" style={{ filter: PHOTO_FILTER }} />
@@ -342,7 +351,7 @@ function Pick({
                           </span>
                         </span>
                       )}
-                    </button>
+                    </label>
                   </div>
                 ))}
               </div>

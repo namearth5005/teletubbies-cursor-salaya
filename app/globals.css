@@ -192,6 +192,14 @@
   --pb-outline: -2px -2px 0 #3d1313, 2px -2px 0 #3d1313, -2px 2px 0 #3d1313,
     2px 2px 0 #3d1313, 0 -2px 0 #3d1313, 0 2px 0 #3d1313, -2px 0 0 #3d1313,
     2px 0 0 #3d1313, 7px 8px 0 #ff9c9c;
+  /* The same treatment at section-heading size. The hero's 7px pink drop is
+     scaled for 78px type; left at that offset on a 38px heading it detaches
+     and reads as a ghost rather than a shadow. */
+  --pb-outline-sm: -1.5px -1.5px 0 #3d1313, 1.5px -1.5px 0 #3d1313,
+    -1.5px 1.5px 0 #3d1313, 1.5px 1.5px 0 #3d1313, 0 -1.5px 0 #3d1313,
+    0 1.5px 0 #3d1313, -1.5px 0 0 #3d1313, 1.5px 0 0 #3d1313,
+    3px 4px 0 #ff9c9c;
+
   --pb-glow: 0 0 5.217px currentColor;
   --pb-film: repeating-linear-gradient(45deg, #f7f0ec 0 9px, #f1e7e2 9px 18px);
 }
