@@ -2,30 +2,32 @@
 <title>Photo Automat No. 4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Caveat:wght@500;600&family=DM+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Caveat:wght@500;600&family=DM+Mono:wght@400;500&display=swap">
 
 <style>
 :root{
+  /* the booth is paper now; the velvet is what is left of the old world */
+  --paper:#F7F3EA;
+  --paper-2:#EDE7DA;
+  --paper-3:#DFD7C6;
+  --ink:#2B2724;
+  --ink-soft:#6E675E;
+  --ink-faint:#A79E92;
+
   --velvet:#6E1220;
   --velvet-lit:#A32234;
   --velvet-deep:#3D0A13;
-  --shell:#14100E;
-  --enamel:#2A2320;
-  --enamel-hi:#453A34;
-  --bulb:#F5B942;
-  --bulb-dim:#6B4E1E;
-  --paper:#F2EDE2;
-  --paper-edge:#DCD3C2;
-  --ink:#22303D;
-  --chrome:#B9B0A4;
-  --sign:#E8DFCE;
 
-  --display:'Big Shoulders Display','Haettenschweiler','Impact',sans-serif;
+  --room-1:#3A322C;
+  --room-2:#1C1815;
+  --lamp:#F0B948;
+
+  --display:'Bricolage Grotesque','Helvetica Neue',Helvetica,Arial,sans-serif;
   --mono:'DM Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
   --hand:'Caveat','Bradley Hand',cursive;
 
-  --pw:300px;   /* polaroid width */
-  --ph:364px;   /* polaroid height */
+  --pw:300px;                      /* polaroid frame width  */
+  --ph:calc(var(--pw) + 64px);     /* 17 top + square + 81 lip */
 }
 
 *{box-sizing:border-box}
@@ -33,13 +35,11 @@
 body{
   margin:0;
   min-height:100vh;
-  background:var(--shell);
-  color:var(--sign);
+  background:var(--room-2);
+  color:var(--paper);
   font-family:var(--mono);
   overflow-x:hidden;
 }
-
-/* ---------- booth shell ---------- */
 
 .booth{
   position:relative;
@@ -47,37 +47,35 @@ body{
   display:flex;
   flex-direction:column;
   align-items:center;
-  padding:0 0 64px;
-  background:
-    radial-gradient(120% 70% at 50% 8%, #35291F 0%, #1B1512 46%, #0D0A09 100%);
+  padding:0 0 72px;
+  background:radial-gradient(115% 68% at 50% 6%, var(--room-1) 0%, #262019 52%, var(--room-2) 100%);
   overflow:hidden;
 }
-
-/* warm pool of light on the floor */
 .booth::after{
   content:"";
   position:absolute;
-  left:50%; bottom:-14vh;
-  width:120vw; height:52vh;
+  left:50%; bottom:-16vh;
+  width:130vw; height:54vh;
   transform:translateX(-50%);
-  background:radial-gradient(50% 50% at 50% 50%, rgba(245,185,66,.13), rgba(245,185,66,0) 70%);
+  background:radial-gradient(50% 50% at 50% 50%, rgba(240,185,72,.10), rgba(240,185,72,0) 70%);
   pointer-events:none;
 }
 
-/* ---------- valance + curtains ---------- */
+/* ---------- valance + curtains (kept) ---------- */
 
 .valance{
   position:fixed;
   inset:0 0 auto 0;
-  height:74px;
+  height:66px;
   z-index:40;
   background:
+    linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,0) 60%),
     repeating-linear-gradient(90deg,
-      var(--velvet-deep) 0 14px,
-      var(--velvet) 14px 30px,
+      var(--velvet-deep) 0 13px,
+      var(--velvet) 13px 30px,
       var(--velvet-lit) 30px 36px,
       var(--velvet) 36px 52px);
-  box-shadow:0 14px 30px rgba(0,0,0,.6);
+  box-shadow:0 12px 28px rgba(0,0,0,.5);
 }
 .valance::after{
   content:"";
@@ -87,13 +85,13 @@ body{
   background-image:radial-gradient(circle at 50% 0, var(--velvet) 0 16px, rgba(0,0,0,0) 17px);
   background-size:32px 17px;
   background-repeat:repeat-x;
-  filter:brightness(.82) drop-shadow(0 3px 5px rgba(0,0,0,.55));
+  filter:brightness(.84) drop-shadow(0 3px 5px rgba(0,0,0,.5));
 }
 .valance::before{
   content:"";
-  position:absolute; inset:auto 0 0 0; height:4px;
+  position:absolute; inset:auto 0 0 0; height:3px;
   background:linear-gradient(90deg,#8A6A2C,#E8C46A,#8A6A2C);
-  opacity:.55;
+  opacity:.5;
 }
 
 .curtain{
@@ -103,7 +101,7 @@ body{
   z-index:30;
   pointer-events:none;
   background:
-    linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,0) 22%, rgba(0,0,0,.5)),
+    linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,0) 24%, rgba(0,0,0,.46)),
     repeating-linear-gradient(90deg,
       var(--velvet-deep) 0 10px,
       var(--velvet) 10px 34px,
@@ -113,13 +111,11 @@ body{
   transition:transform 1.5s cubic-bezier(.62,.02,.3,1);
   will-change:transform;
 }
-/* at rest the panels are gathered at the jambs, not gone */
-.curtain--l{ left:0;  transform:translateX(-86%); box-shadow:12px 0 40px rgba(0,0,0,.7); }
-.curtain--r{ right:0; transform:translateX(86%);  box-shadow:-12px 0 40px rgba(0,0,0,.7); }
+.curtain--l{ left:0;  transform:translateX(-86%); box-shadow:12px 0 40px rgba(0,0,0,.62); }
+.curtain--r{ right:0; transform:translateX(86%);  box-shadow:-12px 0 40px rgba(0,0,0,.62); }
 .booth.closed .curtain--l{ transform:translateX(-3%); }
 .booth.closed .curtain--r{ transform:translateX(3%); }
 
-/* light leaking through the gap where the panels meet */
 .seam{
   position:fixed;
   top:0; bottom:0; left:50%;
@@ -127,178 +123,82 @@ body{
   z-index:31;
   pointer-events:none;
   opacity:0;
-  background:linear-gradient(90deg,rgba(245,185,66,0),rgba(255,240,205,.9),rgba(245,185,66,0));
+  background:linear-gradient(90deg,rgba(240,185,72,0),rgba(255,244,220,.9),rgba(240,185,72,0));
   filter:blur(6px);
 }
 
 .flash{
-  position:fixed; inset:0; z-index:60;
-  background:#FFF8EC;
+  position:fixed; inset:0; z-index:70;
+  background:#FFFBF3;
   opacity:0; pointer-events:none;
 }
-@keyframes pop{
-  0%{opacity:0} 6%{opacity:.96} 24%{opacity:.35} 100%{opacity:0}
-}
+@keyframes pop{ 0%{opacity:0} 6%{opacity:.96} 24%{opacity:.32} 100%{opacity:0} }
 .flash.fire{ animation:pop 620ms ease-out; }
 
 .count{
   position:fixed; inset:0; z-index:50;
   display:grid; place-items:center;
   font-family:var(--display);
-  font-size:clamp(120px,26vw,300px);
+  font-size:clamp(130px,27vw,320px);
   font-weight:800;
-  color:var(--bulb);
-  text-shadow:0 0 44px rgba(245,185,66,.75), 0 0 140px rgba(245,185,66,.4);
+  letter-spacing:-.04em;
+  color:var(--paper);
+  text-shadow:0 0 50px rgba(255,244,220,.55), 0 0 150px rgba(240,185,72,.4);
   pointer-events:none;
   opacity:0;
 }
 @keyframes beat{
-  0%{opacity:0;transform:scale(.72)}
+  0%{opacity:0;transform:scale(.74)}
   18%{opacity:1;transform:scale(1)}
-  70%{opacity:1;transform:scale(1.04)}
-  100%{opacity:0;transform:scale(1.1)}
+  70%{opacity:1;transform:scale(1.03)}
+  100%{opacity:0;transform:scale(1.09)}
 }
 .count.on{ animation:beat 900ms ease-out; }
 
-/* ---------- cabin ---------- */
+/* ---------- the booth is one big polaroid ---------- */
 
-.cabin{
+.automat{
   position:relative;
   z-index:10;
-  margin-top:112px;
-  width:min(430px,90vw);
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:18px;
+  margin-top:104px;
+  width:min(452px,92vw);
+  padding:20px 20px 0;
+  border-radius:5px;
+  background:linear-gradient(168deg,var(--paper) 0%, #F2EDE2 58%, var(--paper-2) 100%);
+  box-shadow:0 30px 60px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.4);
 }
 
-.plate{
-  width:100%;
-  padding:12px 18px 14px;
-  border-radius:5px 5px 2px 2px;
-  background:linear-gradient(180deg,var(--enamel-hi),var(--enamel));
-  border:1px solid #0B0908;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 10px 26px rgba(0,0,0,.55);
-  text-align:center;
-}
-.plate h1{
-  margin:0;
-  font-family:var(--display);
-  font-weight:800;
-  font-size:44px;
-  line-height:.9;
-  letter-spacing:.16em;
-  text-indent:.16em;
-  color:var(--sign);
-  text-wrap:balance;
-}
-.plate .sub{
-  margin-top:7px;
-  font-size:10px;
-  letter-spacing:.34em;
-  text-indent:.34em;
-  color:#9A8C79;
-}
-
-.housing{
-  position:relative;
-  width:100%;
-  padding:20px;
-  border-radius:8px;
-  background:linear-gradient(180deg,#302823,#1A1512);
-  border:1px solid #0A0807;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 18px 44px rgba(0,0,0,.6);
-  display:flex;
-  flex-direction:column;
-  gap:16px;
-}
-
-.rig{ display:flex; align-items:center; gap:16px; }
-
-.lens{
-  position:relative;
-  flex:0 0 auto;
-  width:62px; height:62px;
-  border-radius:50%;
-  background:
-    radial-gradient(circle at 38% 34%, #4A6470 0%, #16232A 42%, #05090B 66%, #1D1815 68%, #0A0807 100%);
-  box-shadow:0 0 0 5px #241E1A, 0 0 0 6px #060505, inset 0 0 12px #000;
-}
-.lens::after{
-  content:"";
-  position:absolute; top:12px; left:15px;
-  width:14px; height:9px; border-radius:50%;
-  background:rgba(255,255,255,.34);
-  filter:blur(1px);
-}
-
-.lamp{
-  flex:0 0 auto;
-  width:22px; height:22px; border-radius:50%;
-  background:var(--bulb-dim);
-  box-shadow:inset 0 -3px 5px rgba(0,0,0,.55), 0 0 0 4px #241E1A;
-  transition:background .25s, box-shadow .25s;
-}
-.lamp.lit{
-  background:var(--bulb);
-  box-shadow:inset 0 -3px 5px rgba(0,0,0,.2), 0 0 0 4px #241E1A, 0 0 26px rgba(245,185,66,.9);
-}
-
-.status{
-  flex:1 1 auto;
-  min-width:0;
-  font-size:11px;
-  letter-spacing:.2em;
-  color:#A2937D;
-  text-transform:uppercase;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-
-.finder{
+.window{
   position:relative;
   width:100%;
   aspect-ratio:1;
-  border-radius:3px;
+  border-radius:2px;
   overflow:hidden;
-  background:#0A0908;
-  box-shadow:inset 0 0 0 1px #000, inset 0 0 40px rgba(0,0,0,.9);
+  background:#12100E;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.5), 0 1px 4px rgba(0,0,0,.3);
 }
-.finder video,
-.finder canvas,
-.finder img{
-  position:absolute;
-  inset:0;
+.window video,
+.window canvas,
+.window img{
+  position:absolute; inset:0;
   width:100%; height:100%;
   object-fit:cover;
   display:block;
-  filter:sepia(.34) saturate(.78) contrast(1.06) brightness(.94);
+  transition:filter .3s ease;
 }
-.finder video{ transform:scaleX(-1); }
-.finder [hidden]{ display:none !important; }
-.finder::after{
+.window video{ transform:scaleX(-1); }
+.window [hidden]{ display:none !important; }
+.window::after{
   content:"";
   position:absolute; inset:0;
   pointer-events:none;
-  background:radial-gradient(70% 70% at 50% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,.62) 100%);
+  background:radial-gradient(74% 74% at 50% 46%, rgba(0,0,0,0) 46%, rgba(0,0,0,.34) 100%);
 }
-.crop{
-  position:absolute; inset:14px;
-  border:1px solid rgba(245,185,66,.28);
-  pointer-events:none;
-}
-.crop span{ position:absolute; width:12px; height:12px; border:2px solid rgba(245,185,66,.7); }
-.crop span:nth-child(1){ top:-1px; left:-1px; border-right:0; border-bottom:0 }
-.crop span:nth-child(2){ top:-1px; right:-1px; border-left:0; border-bottom:0 }
-.crop span:nth-child(3){ bottom:-1px; left:-1px; border-right:0; border-top:0 }
-.crop span:nth-child(4){ bottom:-1px; right:-1px; border-left:0; border-top:0 }
 
 .pickwrap{
   position:absolute;
   left:0; right:0; bottom:0;
-  padding:12px;
+  padding:14px;
   display:none;
   justify-content:center;
 }
@@ -306,116 +206,193 @@ body{
 .pick{
   font-family:var(--mono);
   font-size:10px;
-  letter-spacing:.18em;
+  letter-spacing:.14em;
   text-transform:uppercase;
-  color:#0F0C0A;
-  background:var(--chrome);
+  color:var(--ink);
+  background:rgba(247,243,234,.94);
   border:0;
-  border-radius:2px;
-  padding:8px 14px;
+  border-radius:100px;
+  padding:9px 16px;
   cursor:pointer;
 }
-.pick:hover{ background:#D6CCBD; }
-.pick:focus-visible{ outline:2px solid var(--bulb); outline-offset:3px; }
+.pick:hover{ background:#fff; }
+.pick:focus-visible{ outline:2px solid var(--lamp); outline-offset:3px; }
 
-/* controls */
+/* the wide lip carries the controls */
+.lip{
+  padding:16px 2px 22px;
+  display:flex;
+  flex-direction:column;
+  gap:15px;
+}
 
-.controls{ display:flex; align-items:center; gap:14px; }
-
-.shutter{
-  position:relative;
-  width:84px; height:84px;
-  border-radius:50%;
-  border:0;
-  cursor:pointer;
-  background:radial-gradient(circle at 40% 32%, #D8443F 0%, #A82420 52%, #6B1210 100%);
-  box-shadow:
-    0 0 0 6px #1D1815,
-    0 0 0 9px #3B322C,
-    0 9px 0 #4A0F0D,
-    0 16px 26px rgba(0,0,0,.65);
-  transition:transform .07s ease, box-shadow .07s ease;
+.brandrow{
+  display:flex;
+  align-items:center;
+  gap:11px;
+}
+.wordmark{
+  margin:0;
   font-family:var(--display);
   font-weight:800;
-  font-size:19px;
-  letter-spacing:.14em;
-  text-indent:.14em;
-  color:#FFE2D6;
-  text-shadow:0 1px 2px rgba(0,0,0,.5);
+  font-size:21px;
+  line-height:1;
+  letter-spacing:-.035em;
+  color:var(--ink);
+  white-space:nowrap;
 }
-.shutter:hover{ filter:brightness(1.07); }
-.shutter:focus-visible{ outline:2px solid var(--bulb); outline-offset:12px; }
+.stripe{
+  display:flex;
+  height:15px;
+  width:30px;
+  border-radius:1px;
+  overflow:hidden;
+  flex:0 0 auto;
+}
+.stripe i{ flex:1; }
+.stripe i:nth-child(1){ background:#C4362F }
+.stripe i:nth-child(2){ background:#E4772C }
+.stripe i:nth-child(3){ background:#E8B62C }
+.stripe i:nth-child(4){ background:#4E9E62 }
+.stripe i:nth-child(5){ background:#2F6FAF }
+
+.readout{
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:7px;
+  flex:1 1 auto;
+  min-width:0;
+}
+.lamp{
+  flex:0 0 auto;
+  width:8px; height:8px;
+  border-radius:50%;
+  background:var(--paper-3);
+  transition:background .25s, box-shadow .25s;
+}
+.lamp.lit{ background:#3FA36B; box-shadow:0 0 0 3px rgba(63,163,107,.16); }
+.status{
+  font-size:10px;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+/* filters */
+.filters{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.chip{
+  flex:0 0 auto;
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.05em;
+  color:var(--ink-soft);
+  background:transparent;
+  border:1px solid var(--paper-3);
+  border-radius:100px;
+  padding:6px 11px;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:background .16s, color .16s, border-color .16s;
+}
+.chip:hover{ border-color:var(--ink-faint); color:var(--ink); }
+.chip:focus-visible{ outline:2px solid var(--lamp); outline-offset:2px; }
+.chip[aria-pressed="true"]{
+  background:var(--ink);
+  border-color:var(--ink);
+  color:var(--paper);
+}
+
+.shutterrow{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  padding-top:3px;
+}
+.shutter{
+  width:62px; height:62px;
+  border-radius:50%;
+  border:0;
+  cursor:pointer;
+  background:var(--ink);
+  box-shadow:inset 0 0 0 3px var(--paper), inset 0 0 0 4.5px var(--ink), 0 4px 12px rgba(0,0,0,.28);
+  transition:transform .1s ease, opacity .2s ease;
+}
+.shutter:hover{ transform:scale(1.04); }
 .shutter:active,
-.shutter.push{
-  transform:translateY(7px);
-  box-shadow:0 0 0 6px #1D1815, 0 0 0 9px #3B322C, 0 2px 0 #4A0F0D, 0 6px 12px rgba(0,0,0,.6);
-}
-.shutter[disabled]{ cursor:wait; filter:grayscale(.5) brightness(.7); }
+.shutter.push{ transform:scale(.92); }
+.shutter:focus-visible{ outline:2px solid var(--lamp); outline-offset:5px; }
+.shutter[disabled]{ cursor:wait; opacity:.4; transform:none; }
 
 .mute{
-  width:38px; height:38px;
+  width:32px; height:32px;
   border-radius:50%;
-  border:1px solid #0A0807;
-  background:linear-gradient(180deg,#3B322C,#231D19);
-  color:#A2937D;
-  font-size:14px;
+  border:1px solid var(--paper-3);
+  background:transparent;
+  color:var(--ink-soft);
+  font-size:13px;
   cursor:pointer;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
 }
-.mute:hover{ color:var(--bulb); }
-.mute:focus-visible{ outline:2px solid var(--bulb); outline-offset:3px; }
+.mute:hover{ color:var(--ink); border-color:var(--ink-faint); }
+.mute:focus-visible{ outline:2px solid var(--lamp); outline-offset:2px; }
 
 /* ---------- chute + stage ---------- */
 
 .chute{
   position:relative;
-  z-index:10;
-  margin-top:26px;
-  width:min(430px,90vw);
-  height:30px;
-  border-radius:4px;
-  background:linear-gradient(180deg,#2E2621,#171310);
-  border:1px solid #0A0807;
-  box-shadow:0 12px 26px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.1);
+  z-index:9;
+  margin-top:0;
+  width:min(452px,92vw);
+  height:22px;
+  border-radius:0 0 5px 5px;
+  background:linear-gradient(180deg,var(--paper-2),#CFC6B4);
+  box-shadow:0 12px 24px rgba(0,0,0,.42);
   display:grid;
   place-items:center;
 }
 .chute .mouth{
-  width:calc(var(--pw) + 12px);
-  max-width:86%;
-  height:9px;
-  border-radius:2px;
-  background:#050404;
-  box-shadow:inset 0 3px 6px #000, 0 1px 0 rgba(255,255,255,.09);
+  width:calc(var(--pw) + 14px);
+  max-width:88%;
+  height:7px;
+  border-radius:100px;
+  background:#191512;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.8);
 }
 
 .stage{
   position:relative;
-  z-index:9;
-  margin-top:0;
-  width:min(430px,90vw);
-  min-height:132px;                      /* no print yet — do not reserve the void */
-  padding-top:52px;
+  z-index:8;
+  width:min(452px,92vw);
+  min-height:120px;
+  padding-top:48px;
   display:flex;
   justify-content:center;
   perspective:1400px;
   transition:min-height .5s ease;
 }
-.stage.loaded{ min-height:calc(var(--ph) + 96px); }
+.stage.loaded{ min-height:calc(var(--ph) + 92px); }
 
 .hint{
   position:absolute;
-  top:calc(50% - 10px);
+  top:calc(50% - 8px);
   left:0; right:0;
   text-align:center;
-  font-size:11px;
-  letter-spacing:.22em;
+  font-size:10.5px;
+  letter-spacing:.18em;
   text-transform:uppercase;
-  color:#6B6055;
+  color:rgba(247,243,234,.34);
   pointer-events:none;
 }
 
-/* the flat print grinding out of the slot */
 .printer{
   position:absolute;
   top:0; left:50%;
@@ -425,10 +402,7 @@ body{
   display:none;
 }
 .printer.on{ display:block; }
-.printer .card{
-  position:absolute; inset:0;
-  transform:translateY(-101%);
-}
+.printer .card{ position:absolute; inset:0; transform:translateY(-101%); }
 @keyframes grind{
   0%{ transform:translateY(-101%) }
   12%{ transform:translateY(-88%) }
@@ -441,67 +415,62 @@ body{
 }
 .printer.on .card{ animation:grind 2200ms cubic-bezier(.4,.02,.5,1) forwards; }
 
-.holder{
-  transform-style:preserve-3d;
-  display:none;
-}
+.holder{ transform-style:preserve-3d; display:none; }
 .holder.on{ display:block; }
 @keyframes settle{
-  0%{ transform:translateY(-52px) rotate(0deg) }
-  62%{ transform:translateY(7px) rotate(-3.4deg) }
+  0%{ transform:translateY(-48px) rotate(0deg) }
+  62%{ transform:translateY(7px) rotate(-3.2deg) }
   100%{ transform:translateY(0) rotate(-2deg) }
 }
 .holder.on{ animation:settle 700ms cubic-bezier(.3,.9,.35,1) both; }
+.holder.zoomed{ animation:none; transform:scale(var(--zoom,1)); }
 
-/* ---------- the polaroid ---------- */
+/* ---------- the print ---------- */
 
 .polaroid{
   position:relative;
   width:var(--pw); height:var(--ph);
   transform-style:preserve-3d;
-  cursor:grab;
+  cursor:zoom-in;
   touch-action:none;
   user-select:none;
 }
 .polaroid.grabbing{ cursor:grabbing; }
+.holder.zoomed .polaroid{ cursor:grab; }
 
 .face{
   position:absolute; inset:0;
   backface-visibility:hidden;
   border-radius:3px;
   padding:17px 17px 81px;
-  box-shadow:0 22px 40px rgba(0,0,0,.62), 0 2px 5px rgba(0,0,0,.5);
+  box-shadow:0 22px 42px rgba(0,0,0,.55), 0 2px 5px rgba(0,0,0,.4);
 }
-.face.front{
-  background:linear-gradient(168deg,var(--paper) 0%, #EAE3D5 62%, var(--paper-edge) 100%);
-}
+.face.front{ background:linear-gradient(168deg,var(--paper) 0%, #F0EBE0 62%, var(--paper-2) 100%); }
 .face.back{
   transform:rotateY(180deg);
-  padding:20px 20px 22px;
-  background:linear-gradient(168deg,#EDE6D9 0%, #E2D9C8 100%);
+  padding:19px 19px 20px;
+  background:linear-gradient(168deg,#F2EDE2 0%, var(--paper-2) 100%);
   display:flex;
   flex-direction:column;
 }
 
 .shot{
   position:relative;
-  width:100%; height:266px;
+  width:100%;
+  aspect-ratio:1;
   border-radius:1px;
   overflow:hidden;
-  background:#161210;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.35);
+  background:#15120F;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.3), 0 1px 3px rgba(0,0,0,.3);
 }
 .shot img{ width:100%; height:100%; object-fit:cover; display:block; }
 
-/* chemistry coming up */
-@keyframes develop{
-  0%{ opacity:1 } 100%{ opacity:0 }
-}
+@keyframes develop{ 0%{opacity:1} 100%{opacity:0} }
 .emulsion{
   position:absolute; inset:0;
   background:linear-gradient(160deg,#4A5348,#2E3830 60%,#1D241F);
   pointer-events:none;
-  opacity:0;                 /* only the fresh print is still coming up */
+  opacity:0;
 }
 .developing .emulsion{ animation:develop 4200ms ease-in forwards; }
 @keyframes bloom{
@@ -513,70 +482,130 @@ body{
 
 .caption{
   position:absolute;
-  left:20px; right:20px; bottom:26px;
+  left:19px; right:19px; bottom:26px;
   font-family:var(--hand);
   font-size:21px;
-  color:var(--ink);
+  color:#22303D;
   text-align:center;
-  opacity:.9;
+  opacity:.88;
   pointer-events:none;
   overflow:hidden;
   white-space:nowrap;
   text-overflow:ellipsis;
 }
 
-/* back of the print */
 .stampline{
   display:flex;
   justify-content:space-between;
   align-items:baseline;
-  font-size:8.5px;
-  letter-spacing:.16em;
+  gap:8px;
+  font-size:8px;
+  letter-spacing:.13em;
   text-transform:uppercase;
-  color:#9B8F7C;
-  border-bottom:1px solid rgba(0,0,0,.14);
+  color:var(--ink-faint);
+  border-bottom:1px solid rgba(0,0,0,.1);
   padding-bottom:7px;
 }
 .note{
   flex:1 1 auto;
-  margin-top:14px;
+  margin-top:13px;
   width:100%;
   border:0;
   resize:none;
-  background:
-    repeating-linear-gradient(180deg,
-      rgba(0,0,0,0) 0 33px,
-      rgba(34,48,61,.16) 33px 34px);
+  background:repeating-linear-gradient(180deg,
+    rgba(0,0,0,0) 0 33px, rgba(34,48,61,.15) 33px 34px);
   font-family:var(--hand);
   font-size:25px;
   line-height:34px;
-  color:var(--ink);
+  color:#22303D;
   padding:0 2px;
   outline:0;
   cursor:text;
 }
-.note::placeholder{ color:rgba(34,48,61,.32); }
-.note:focus{ background-color:rgba(245,185,66,.09); }
+.note::placeholder{ color:rgba(34,48,61,.28); }
+.note:focus{ background-color:rgba(240,185,72,.1); }
+.note[readonly]{ cursor:zoom-in; }
 .backfoot{
   display:flex;
   justify-content:space-between;
   align-items:center;
-  font-size:8.5px;
-  letter-spacing:.14em;
+  gap:8px;
+  font-size:8px;
+  letter-spacing:.12em;
   text-transform:uppercase;
-  color:#9B8F7C;
+  color:var(--ink-faint);
   padding-top:8px;
 }
 .count-chars{ font-variant-numeric:tabular-nums; }
+
+/* ---------- focused view ---------- */
+
+.lightbox{
+  position:fixed;
+  inset:0;
+  z-index:65;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  background:transparent;
+  opacity:0;
+  transition:opacity .32s ease;
+}
+.lbveil{
+  position:absolute;
+  inset:0;
+  z-index:0;
+  /* the blur lives on its own layer, so the 3D card above it never sits
+     inside a filtered ancestor; the gradient carries the look on its own
+     where backdrop-filter is unsupported */
+  background:radial-gradient(120% 90% at 50% 45%, rgba(26,21,17,.88), rgba(10,8,7,.95));
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.lightbox.on{ display:flex; }
+.lightbox.shown{ opacity:1; }
+.lightstage{
+  position:relative;
+  z-index:1;
+  perspective:calc(1400px * var(--zoom,1));
+  display:grid;
+  place-items:center;
+}
+.closer{
+  position:absolute;
+  top:22px; right:22px;
+  z-index:2;
+  width:40px; height:40px;
+  border-radius:50%;
+  border:1px solid rgba(247,243,234,.26);
+  background:rgba(247,243,234,.07);
+  color:var(--paper);
+  font-size:17px;
+  line-height:1;
+  cursor:pointer;
+}
+.closer:hover{ background:rgba(247,243,234,.16); }
+.closer:focus-visible{ outline:2px solid var(--lamp); outline-offset:3px; }
+.lbhint{
+  position:absolute;
+  left:0; right:0; bottom:26px;
+  z-index:2;
+  text-align:center;
+  font-size:10px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:rgba(247,243,234,.4);
+  pointer-events:none;
+}
 
 /* ---------- drying wire ---------- */
 
 .wire{
   position:relative;
   z-index:8;
-  margin-top:34px;
-  width:min(760px,92vw);
-  min-height:96px;
+  margin-top:30px;
+  width:min(780px,92vw);
+  min-height:92px;
   display:none;
 }
 .wire.on{ display:block; }
@@ -585,60 +614,64 @@ body{
   position:absolute;
   left:0; right:0; top:6px;
   height:1px;
-  background:linear-gradient(90deg,rgba(0,0,0,0),#6B6055 12%,#6B6055 88%,rgba(0,0,0,0));
+  background:linear-gradient(90deg,rgba(0,0,0,0),rgba(247,243,234,.3) 12%,rgba(247,243,234,.3) 88%,rgba(0,0,0,0));
 }
 .wire .rail{
   display:flex;
   justify-content:center;
   flex-wrap:wrap;
-  gap:16px;
+  gap:15px;
   padding-top:6px;
 }
 .clip{
   position:relative;
-  width:64px;
-  padding:5px 5px 13px;
+  width:62px;
+  padding:5px 5px 12px;
   border:0;
   border-radius:2px;
   background:var(--paper);
-  box-shadow:0 8px 16px rgba(0,0,0,.5);
+  box-shadow:0 8px 16px rgba(0,0,0,.45);
   cursor:pointer;
   transform-origin:top center;
   transition:transform .18s ease, filter .18s ease;
-  filter:brightness(.82);
+  filter:brightness(.8);
 }
-.clip img{ width:100%; height:54px; object-fit:cover; display:block; }
+.clip img{ width:100%; height:52px; object-fit:cover; display:block; }
 .clip::before{
   content:"";
   position:absolute;
   top:-8px; left:50%;
-  width:9px; height:16px;
-  margin-left:-4.5px;
+  width:8px; height:15px;
+  margin-left:-4px;
   border-radius:2px;
   background:linear-gradient(180deg,#C8A96B,#8A7238);
-  box-shadow:0 1px 2px rgba(0,0,0,.5);
+  box-shadow:0 1px 2px rgba(0,0,0,.45);
 }
 .clip:nth-child(odd){ transform:rotate(-3deg); }
 .clip:nth-child(even){ transform:rotate(2.5deg); }
 .clip:hover{ filter:brightness(1); transform:rotate(0deg) translateY(-3px); }
-.clip:focus-visible{ outline:2px solid var(--bulb); outline-offset:4px; }
-.clip.active{ filter:brightness(1); box-shadow:0 8px 16px rgba(0,0,0,.5), 0 0 0 2px var(--bulb); }
+.clip:focus-visible{ outline:2px solid var(--lamp); outline-offset:4px; }
+.clip.active{ filter:brightness(1); box-shadow:0 8px 16px rgba(0,0,0,.45), 0 0 0 2px var(--lamp); }
 
 .colophon{
-  margin-top:44px;
+  margin-top:40px;
   font-size:10px;
-  letter-spacing:.26em;
+  letter-spacing:.2em;
   text-transform:uppercase;
-  color:#5C5248;
+  color:rgba(247,243,234,.28);
   text-align:center;
   z-index:8;
 }
 
 @media (max-width:520px){
-  :root{ --pw:252px; --ph:306px; }
-  .shot{ height:224px; }
+  :root{ --pw:250px; --ph:calc(var(--pw) + 54px); }
   .face{ padding:14px 14px 68px; }
-  .plate h1{ font-size:34px; }
+  .face.back{ padding:16px 16px 17px; }
+  .caption{ left:16px; right:16px; bottom:22px; font-size:18px; }
+  .note{ font-size:22px; line-height:30px;
+    background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 29px, rgba(34,48,61,.15) 29px 30px); }
+  .automat{ margin-top:92px; }
+  .wordmark{ font-size:18px; }
 }
 
 @media (prefers-reduced-motion:reduce){
@@ -648,6 +681,7 @@ body{
   .developing .emulsion,
   .developing .shot img{ animation-duration:.9s; }
   .flash.fire{ animation-duration:.24s; }
+  .lightbox{ transition-duration:.01s; }
 }
 </style>
 
@@ -657,32 +691,31 @@ body{
   <div class="curtain curtain--r"></div>
   <div class="seam" id="seam"></div>
 
-  <section class="cabin">
-    <div class="plate">
-      <h1>Photo Automat</h1>
-      <div class="sub">One pose &middot; No. 4 &middot; 25&cent;</div>
+  <section class="automat">
+    <div class="window">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="standin" width="600" height="600" hidden></canvas>
+      <img id="stillview" alt="" hidden>
+      <div class="pickwrap" id="pickwrap">
+        <button class="pick" id="pick" type="button">Load a photo instead</button>
+        <input type="file" id="file" accept="image/*" hidden>
+      </div>
     </div>
 
-    <div class="housing">
-      <div class="rig">
-        <div class="lens"></div>
-        <div class="lamp" id="lamp"></div>
-        <div class="status" id="status">Waking the lamp&hellip;</div>
+    <div class="lip">
+      <div class="brandrow">
+        <span class="stripe" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <h1 class="wordmark">Photo Automat</h1>
+        <span class="readout">
+          <span class="lamp" id="lamp"></span>
+          <span class="status" id="status">Waking up&hellip;</span>
+        </span>
       </div>
 
-      <div class="finder">
-        <video id="video" playsinline muted autoplay></video>
-        <canvas id="standin" width="600" height="600" hidden></canvas>
-        <img id="stillview" alt="" hidden>
-        <div class="crop"><span></span><span></span><span></span><span></span></div>
-        <div class="pickwrap" id="pickwrap">
-          <button class="pick" id="pick" type="button">Load a photo instead</button>
-          <input type="file" id="file" accept="image/*" hidden>
-        </div>
-      </div>
+      <div class="filters" id="filters" role="group" aria-label="Film stock"></div>
 
-      <div class="controls">
-        <button class="shutter" id="shutter" type="button">Push</button>
+      <div class="shutterrow">
+        <button class="shutter" id="shutter" type="button" aria-label="Take a photo"></button>
         <button class="mute" id="mute" type="button" aria-label="Mute booth sounds" title="Booth sounds">&#9835;</button>
       </div>
     </div>
@@ -712,13 +745,13 @@ body{
         </div>
         <div class="face back" id="back">
           <div class="stampline">
-            <span>Photo Automat No. 4</span>
+            <span id="stampfilm">Photo Automat</span>
             <span id="stamp"></span>
           </div>
-          <textarea class="note" id="note" maxlength="140" rows="3"
+          <textarea class="note" id="note" maxlength="140" rows="3" readonly
             placeholder="write something on the back&hellip;"></textarea>
           <div class="backfoot">
-            <span>Click the print to turn it over</span>
+            <span>Click to turn it over</span>
             <span class="count-chars" id="chars">0/140</span>
           </div>
         </div>
@@ -728,7 +761,14 @@ body{
 
   <div class="wire" id="wire"><div class="rail" id="rail"></div></div>
 
-  <p class="colophon">Drag to spin &middot; click to flip &middot; the ink is yours</p>
+  <p class="colophon" id="colophon" hidden>Click a print to open it</p>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <div class="lbveil"></div>
+  <button class="closer" id="closer" type="button" aria-label="Close">&#10005;</button>
+  <div class="lightstage" id="lightstage"></div>
+  <p class="lbhint">Drag to spin &middot; click to flip &middot; esc to close</p>
 </div>
 
 <div class="count" id="countdown"></div>
@@ -738,41 +778,129 @@ body{
 (function(){
   "use strict";
 
-  var booth = document.getElementById('booth');
-  var seam = document.getElementById('seam');
-  var flash = document.getElementById('flash');
-  var countdown = document.getElementById('countdown');
-  var lamp = document.getElementById('lamp');
-  var status = document.getElementById('status');
-  var video = document.getElementById('video');
-  var standin = document.getElementById('standin');
-  var stillview = document.getElementById('stillview');
-  var pickwrap = document.getElementById('pickwrap');
-  var pick = document.getElementById('pick');
-  var file = document.getElementById('file');
-  var shutter = document.getElementById('shutter');
-  var mute = document.getElementById('mute');
-  var stage = document.getElementById('stage');
-  var hint = document.getElementById('hint');
-  var printer = document.getElementById('printer');
-  var printimg = document.getElementById('printimg');
-  var holder = document.getElementById('holder');
-  var polaroid = document.getElementById('polaroid');
-  var front = document.getElementById('front');
-  var back = document.getElementById('back');
-  var shot = document.getElementById('shot');
-  var photo = document.getElementById('photo');
-  var caption = document.getElementById('caption');
-  var stamp = document.getElementById('stamp');
-  var note = document.getElementById('note');
-  var chars = document.getElementById('chars');
-  var wire = document.getElementById('wire');
-  var rail = document.getElementById('rail');
+  var $ = function(id){ return document.getElementById(id); };
+
+  var booth=$('booth'), seam=$('seam'), flash=$('flash'), countdown=$('countdown');
+  var lamp=$('lamp'), status=$('status');
+  var video=$('video'), standin=$('standin'), stillview=$('stillview');
+  var pickwrap=$('pickwrap'), pick=$('pick'), file=$('file');
+  var filtersBox=$('filters'), shutter=$('shutter'), mute=$('mute');
+  var stage=$('stage'), hint=$('hint'), colophon=$('colophon');
+  var printer=$('printer'), printimg=$('printimg');
+  var holder=$('holder'), polaroid=$('polaroid'), front=$('front'), back=$('back');
+  var shot=$('shot'), photo=$('photo'), caption=$('caption');
+  var stamp=$('stamp'), stampfilm=$('stampfilm'), note=$('note'), chars=$('chars');
+  var wire=$('wire'), rail=$('rail');
+  var lightbox=$('lightbox'), lightstage=$('lightstage'), closer=$('closer');
 
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var SIZE = 760;
 
-  /* ---------------- sound: everything synthesised, no assets ------------- */
+  function clamp255(v){ return v < 0 ? 0 : v > 255 ? 255 : v; }
+
+  /* ---------------- film stocks -------------------------------------------
+     Each stock grades one pixel and says how much grain, vignette, bloom and
+     dust belongs to it. `css` is the cheap live-preview approximation; `px`
+     is the real thing, run once over the captured frame.                    */
+
+  var FILTERS = [
+    {
+      id:'vintage', label:'Vintage',
+      css:'sepia(.34) saturate(.8) contrast(1.05) brightness(.96)',
+      grain:26, vig:.60, bloom:.20, dust:1,
+      px:function(r,g,b){
+        var sr=r*0.393+g*0.769+b*0.189, sg=r*0.349+g*0.686+b*0.168, sb=r*0.272+g*0.534+b*0.131;
+        r=r*0.45+sr*0.55; g=g*0.45+sg*0.55; b=b*0.45+sb*0.55;
+        return [ (20+r*0.90)*1.05, 17+g*0.87, (14+b*0.80)*0.93 ];
+      }
+    },
+    {
+      id:'noir', label:'Noir',
+      css:'grayscale(1) contrast(1.32) brightness(.96)',
+      grain:34, vig:.70, bloom:.10, dust:1,
+      px:function(r,g,b){
+        var y = r*0.2126 + g*0.7152 + b*0.0722;
+        y = (y-128)*1.38 + 128;
+        return [y,y,y];
+      }
+    },
+    {
+      id:'p600', label:'Polaroid 600',
+      css:'saturate(1.06) contrast(.9) brightness(1.06)',
+      grain:18, vig:.40, bloom:.16, dust:0,
+      px:function(r,g,b){
+        /* milky lifted blacks, warm highlights, a cyan bias in the shadows */
+        r=28+r*0.86; g=30+g*0.86; b=38+b*0.84;
+        return [ (r-128)*0.92+136, (g-128)*0.92+132, (b-128)*0.92+122 ];
+      }
+    },
+    {
+      id:'bleached', label:'Sun-bleached',
+      css:'saturate(.55) contrast(.88) brightness(1.1)',
+      grain:22, vig:.32, bloom:.22, dust:1,
+      px:function(r,g,b){
+        var y = r*0.2126 + g*0.7152 + b*0.0722;
+        r=r*0.55+y*0.45; g=g*0.55+y*0.45; b=b*0.55+y*0.45;
+        return [ (42+r*0.80)*1.04, (38+g*0.79)*0.99, (44+b*0.78)*1.03 ];
+      }
+    },
+    {
+      id:'chrome', label:'Chrome',
+      css:'saturate(1.3) contrast(1.12)',
+      grain:7, vig:.26, bloom:0, dust:0,
+      px:function(r,g,b){
+        var y = r*0.2126 + g*0.7152 + b*0.0722;
+        r=y+(r-y)*1.34; g=y+(g-y)*1.34; b=y+(b-y)*1.38;
+        return [ (r-128)*1.12+128, (g-128)*1.12+128, ((b-128)*1.14+128)*1.02 ];
+      }
+    },
+    {
+      id:'cyanotype', label:'Cyanotype',
+      css:'grayscale(1) sepia(1) hue-rotate(158deg) saturate(2.6) contrast(1.08)',
+      grain:20, vig:.50, bloom:.12, dust:1,
+      px:function(r,g,b){
+        var y = r*0.2126 + g*0.7152 + b*0.0722;
+        y = clamp255((y-128)*1.14 + 128) / 255;
+        return [ 12+y*140, 40+y*176, 78+y*172 ];
+      }
+    }
+  ];
+
+  var active = 0;
+
+  function film(){ return FILTERS[active]; }
+
+  function buildFilters(){
+    FILTERS.forEach(function(f, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = f.label;
+      b.setAttribute('aria-pressed', i === active ? 'true' : 'false');
+      b.addEventListener('click', function(){ setFilter(i); });
+      filtersBox.appendChild(b);
+    });
+  }
+
+  function setFilter(i){
+    if(i === active) return;
+    active = i;
+    var chips = filtersBox.querySelectorAll('.chip');
+    for(var k = 0; k < chips.length; k++){
+      chips[k].setAttribute('aria-pressed', k === i ? 'true' : 'false');
+    }
+    preview();
+    clack(0.07, 2600);
+  }
+
+  function preview(){
+    var css = film().css;
+    video.style.filter = css;
+    standin.style.filter = css;
+    stillview.style.filter = css;
+  }
+
+  /* ---------------- sound: synthesised, no assets ------------------------ */
 
   var audio = null, soundOn = true;
 
@@ -791,23 +919,19 @@ body{
     var n = Math.floor(a.sampleRate * dur);
     var buf = a.createBuffer(1, n, a.sampleRate);
     var d = buf.getChannelData(0);
-    for(var i=0;i<n;i++) d[i] = Math.random()*2-1;
+    for(var i = 0; i < n; i++) d[i] = Math.random()*2 - 1;
     var src = a.createBufferSource();
     src.buffer = buf;
     return src;
   }
 
-  // filtered noise sweep \u2014 curtain fabric, print rollers
   function whoosh(dur, f0, f1, gain){
     if(!soundOn || !ac()) return;
     var a = audio, t = a.currentTime;
-    var src = noise(dur);
-    var flt = a.createBiquadFilter();
-    flt.type = 'bandpass';
-    flt.Q.value = 0.8;
+    var src = noise(dur), flt = a.createBiquadFilter(), g = a.createGain();
+    flt.type = 'bandpass'; flt.Q.value = 0.8;
     flt.frequency.setValueAtTime(f0, t);
     flt.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    var g = a.createGain();
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + dur*0.25);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -815,50 +939,39 @@ body{
     src.start(t); src.stop(t + dur);
   }
 
-  // mechanical clack \u2014 shutter, relay
   function clack(gain, freq){
     if(!soundOn || !ac()) return;
     var a = audio, t = a.currentTime;
-    var src = noise(0.06);
-    var flt = a.createBiquadFilter();
-    flt.type = 'highpass';
-    flt.frequency.value = freq || 1800;
-    var g = a.createGain();
+    var src = noise(0.06), flt = a.createBiquadFilter(), g = a.createGain();
+    flt.type = 'highpass'; flt.frequency.value = freq || 1800;
     g.gain.setValueAtTime(gain || 0.3, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
     src.connect(flt); flt.connect(g); g.connect(a.destination);
     src.start(t); src.stop(t + 0.07);
   }
 
-  // tungsten tick of the countdown lamp
   function tick(){
     if(!soundOn || !ac()) return;
     var a = audio, t = a.currentTime;
-    var o = a.createOscillator();
-    var g = a.createGain();
+    var o = a.createOscillator(), g = a.createGain();
     o.type = 'square';
     o.frequency.setValueAtTime(680, t);
     o.frequency.exponentialRampToValueAtTime(220, t + 0.09);
-    g.gain.setValueAtTime(0.09, t);
+    g.gain.setValueAtTime(0.085, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
     o.connect(g); g.connect(a.destination);
     o.start(t); o.stop(t + 0.13);
   }
 
-  // servo whir while the print grinds out
   function whir(dur){
     if(!soundOn || !ac()) return;
     var a = audio, t = a.currentTime;
-    var o = a.createOscillator();
-    var g = a.createGain();
-    var lfo = a.createOscillator();
-    var lg = a.createGain();
+    var o = a.createOscillator(), g = a.createGain();
+    var lfo = a.createOscillator(), lg = a.createGain();
     o.type = 'sawtooth';
     o.frequency.setValueAtTime(72, t);
     o.frequency.linearRampToValueAtTime(88, t + dur);
-    lfo.type = 'square';
-    lfo.frequency.value = 26;
-    lg.gain.value = 0.035;
+    lfo.type = 'square'; lfo.frequency.value = 26; lg.gain.value = 0.035;
     lfo.connect(lg); lg.connect(g.gain);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(0.055, t + 0.12);
@@ -873,12 +986,12 @@ body{
     soundOn = !soundOn;
     mute.innerHTML = soundOn ? '&#9835;' : '&#215;';
     mute.setAttribute('aria-label', soundOn ? 'Mute booth sounds' : 'Unmute booth sounds');
-    mute.style.color = soundOn ? '' : '#5C5248';
+    mute.style.opacity = soundOn ? '' : '.45';
   });
 
-  /* ---------------- the subject: camera, a loaded file, or the empty booth */
+  /* ---------------- the subject ------------------------------------------ */
 
-  var mode = 'none';   // 'live' | 'still' | 'none'
+  var mode = 'none';
   var still = new Image();
 
   function say(t){ status.textContent = t; }
@@ -887,27 +1000,23 @@ body{
     var g = standin.getContext('2d');
     var W = standin.width, H = standin.height;
     g.fillStyle = '#241017';
-    g.fillRect(0,0,W,H);
-    // velvet backdrop, irregular folds
-    for(var x=0; x<W; x+=1){
+    g.fillRect(0, 0, W, H);
+    for(var x = 0; x < W; x++){
       var f = Math.sin(x*0.055) * Math.sin(x*0.017 + 1.2);
       var v = 0.5 + f*0.5;
-      g.fillStyle = 'rgba(' + Math.round(70+v*95) + ',' + Math.round(14+v*24) + ',' + Math.round(28+v*30) + ',1)';
+      g.fillStyle = 'rgb(' + Math.round(70+v*95) + ',' + Math.round(14+v*24) + ',' + Math.round(28+v*30) + ')';
       g.fillRect(x, 0, 1, H*0.78);
     }
-    // floor
     var fl = g.createLinearGradient(0, H*0.78, 0, H);
     fl.addColorStop(0, '#2B211A');
     fl.addColorStop(1, '#120D0A');
     g.fillStyle = fl;
     g.fillRect(0, H*0.78, W, H*0.22);
-    // pool of lamp light
     var pool = g.createRadialGradient(W*0.5, H*0.40, 10, W*0.5, H*0.40, W*0.52);
     pool.addColorStop(0, 'rgba(245,185,66,.20)');
     pool.addColorStop(1, 'rgba(245,185,66,0)');
     g.fillStyle = pool;
-    g.fillRect(0,0,W,H);
-    // the stool, waiting
+    g.fillRect(0, 0, W, H);
     g.fillStyle = '#0E0A08';
     g.fillRect(W*0.40, H*0.62, W*0.20, H*0.035);
     g.fillRect(W*0.425, H*0.655, W*0.018, H*0.15);
@@ -923,34 +1032,26 @@ body{
 
   function tryCamera(){
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      mode = 'none'; startStatic();
+      pickwrap.classList.add('show'); lamp.classList.add('lit');
       say('No camera on this device');
-      mode = 'none';
-      startStatic();
-      pickwrap.classList.add('show');
-      lamp.classList.add('lit');
       return;
     }
     say('Asking for the camera\u2026');
-    navigator.mediaDevices.getUserMedia({ video:{ width:{ideal:1280}, height:{ideal:1280}, facingMode:'user' }, audio:false })
-      .then(function(stream){
-        video.srcObject = stream;
-        return video.play();
-      })
+    navigator.mediaDevices.getUserMedia({
+      video:{ width:{ideal:1280}, height:{ideal:1280}, facingMode:'user' }, audio:false
+    })
+      .then(function(stream){ video.srcObject = stream; return video.play(); })
       .then(function(){
         mode = 'live';
-        video.hidden = false;
-        standin.hidden = true;
-        stillview.hidden = true;
-        pickwrap.classList.remove('show');
-        lamp.classList.add('lit');
-        say('Ready \u2014 sit up straight');
+        video.hidden = false; standin.hidden = true; stillview.hidden = true;
+        pickwrap.classList.remove('show'); lamp.classList.add('lit');
+        say('Ready when you are');
       })
       .catch(function(){
-        mode = 'none';
-        startStatic();
-        pickwrap.classList.add('show');
-        lamp.classList.add('lit');
-        say('No camera \u2014 shooting the empty booth');
+        mode = 'none'; startStatic();
+        pickwrap.classList.add('show'); lamp.classList.add('lit');
+        say('No camera \u2014 using the booth');
       });
   }
 
@@ -962,10 +1063,8 @@ body{
     var url = URL.createObjectURL(f);
     still.onload = function(){
       mode = 'still';
-      stillview.src = url;
-      stillview.hidden = false;
-      video.hidden = true;
-      standin.hidden = true;
+      stillview.src = url; stillview.hidden = false;
+      video.hidden = true; standin.hidden = true;
       pickwrap.classList.remove('show');
       say('Photo loaded \u2014 ready when you are');
     };
@@ -973,7 +1072,7 @@ body{
     still.src = url;
   });
 
-  /* ---------------- vintage development pass ---------------------------- */
+  /* ---------------- exposure --------------------------------------------- */
 
   function source(){
     if(mode === 'live' && video.videoWidth) return { el:video, w:video.videoWidth, h:video.videoHeight, mirror:true };
@@ -982,6 +1081,7 @@ body{
   }
 
   function expose(){
+    var f = film();
     var c = document.createElement('canvas');
     c.width = c.height = SIZE;
     var g = c.getContext('2d');
@@ -991,7 +1091,7 @@ body{
       var r = Math.max(SIZE/src.w, SIZE/src.h);
       var dw = src.w*r, dh = src.h*r;
       g.save();
-      if(src.mirror){ g.translate(SIZE,0); g.scale(-1,1); }
+      if(src.mirror){ g.translate(SIZE, 0); g.scale(-1, 1); }
       g.drawImage(src.el, (SIZE-dw)/2, (SIZE-dh)/2, dw, dh);
       g.restore();
     }else{
@@ -999,73 +1099,60 @@ body{
       g.drawImage(standin, 0, 0, SIZE, SIZE);
     }
 
-    // grade it: sepia bias, lifted blacks, vignette, silver grain
-    var img = g.getImageData(0,0,SIZE,SIZE);
+    var img = g.getImageData(0, 0, SIZE, SIZE);
     var d = img.data;
     var cx = SIZE/2, cy = SIZE/2, maxd = Math.sqrt(cx*cx + cy*cy);
-    for(var i=0, p=0; i<d.length; i+=4, p++){
-      var x = p % SIZE, y = (p / SIZE) | 0;
-      var rr = d[i], gg = d[i+1], bb = d[i+2];
+    var grade = f.px, grain = f.grain, vigAmt = f.vig;
 
-      // sepia mix at 55%
-      var sr = rr*0.393 + gg*0.769 + bb*0.189;
-      var sg = rr*0.349 + gg*0.686 + bb*0.168;
-      var sb = rr*0.272 + gg*0.534 + bb*0.131;
-      rr = rr*0.45 + sr*0.55;
-      gg = gg*0.45 + sg*0.55;
-      bb = bb*0.45 + sb*0.55;
+    for(var i = 0, p = 0; i < d.length; i += 4, p++){
+      var out = grade(d[i], d[i+1], d[i+2]);
+      var rr = out[0], gg = out[1], bb = out[2];
 
-      // faded stock: lift the blacks, pull the whites down, warm shift
-      rr = 20 + rr*0.90; gg = 17 + gg*0.87; bb = 14 + bb*0.80;
-      rr *= 1.05; bb *= 0.93;
-
-      // vignette
-      var dx = x-cx, dy = y-cy;
+      var dx = (p % SIZE) - cx, dy = ((p / SIZE) | 0) - cy;
       var dist = Math.sqrt(dx*dx + dy*dy) / maxd;
-      var vig = 1 - Math.pow(Math.max(0, dist-0.42) / 0.58, 1.7) * 0.62;
+      var vig = 1 - Math.pow(Math.max(0, dist - 0.42) / 0.58, 1.7) * vigAmt;
       rr *= vig; gg *= vig; bb *= vig;
 
-      // grain
-      var n = (Math.random()-0.5) * 26;
-      rr += n; gg += n; bb += n;
-
-      d[i]   = rr < 0 ? 0 : rr > 255 ? 255 : rr;
-      d[i+1] = gg < 0 ? 0 : gg > 255 ? 255 : gg;
-      d[i+2] = bb < 0 ? 0 : bb > 255 ? 255 : bb;
+      var n = (Math.random() - 0.5) * grain;
+      d[i]   = clamp255(rr + n);
+      d[i+1] = clamp255(gg + n);
+      d[i+2] = clamp255(bb + n);
     }
     g.putImageData(img, 0, 0);
 
-    // flash bloom off the top-left, the way a booth bulb sits
-    var bl = g.createRadialGradient(SIZE*0.34, SIZE*0.26, 10, SIZE*0.34, SIZE*0.26, SIZE*0.72);
-    bl.addColorStop(0, 'rgba(255,244,214,.20)');
-    bl.addColorStop(1, 'rgba(255,244,214,0)');
-    g.fillStyle = bl;
-    g.fillRect(0,0,SIZE,SIZE);
+    if(f.bloom){
+      var bl = g.createRadialGradient(SIZE*0.34, SIZE*0.26, 10, SIZE*0.34, SIZE*0.26, SIZE*0.72);
+      bl.addColorStop(0, 'rgba(255,244,214,' + f.bloom + ')');
+      bl.addColorStop(1, 'rgba(255,244,214,0)');
+      g.fillStyle = bl;
+      g.fillRect(0, 0, SIZE, SIZE);
+    }
 
-    // emulsion scratches and dust
-    g.globalAlpha = 0.10;
-    g.strokeStyle = '#FFF6E2';
-    for(var s=0; s<4; s++){
-      var sx = Math.random()*SIZE;
-      g.beginPath();
-      g.moveTo(sx, Math.random()*SIZE*0.4);
-      g.lineTo(sx + (Math.random()-0.5)*8, Math.random()*SIZE*0.5 + SIZE*0.5);
-      g.lineWidth = Math.random() < 0.5 ? 1 : 2;
-      g.stroke();
+    if(f.dust){
+      g.globalAlpha = 0.10;
+      g.strokeStyle = '#FFF6E2';
+      for(var s = 0; s < 4; s++){
+        var sx = Math.random()*SIZE;
+        g.beginPath();
+        g.moveTo(sx, Math.random()*SIZE*0.4);
+        g.lineTo(sx + (Math.random()-0.5)*8, Math.random()*SIZE*0.5 + SIZE*0.5);
+        g.lineWidth = Math.random() < 0.5 ? 1 : 2;
+        g.stroke();
+      }
+      g.globalAlpha = 0.16;
+      for(var k = 0; k < 26; k++){
+        g.fillStyle = Math.random() < 0.5 ? '#FFF6E2' : '#1A120C';
+        g.beginPath();
+        g.arc(Math.random()*SIZE, Math.random()*SIZE, Math.random()*1.8, 0, 6.284);
+        g.fill();
+      }
+      g.globalAlpha = 1;
     }
-    g.globalAlpha = 0.16;
-    for(var k=0; k<26; k++){
-      g.fillStyle = Math.random() < 0.5 ? '#FFF6E2' : '#1A120C';
-      g.beginPath();
-      g.arc(Math.random()*SIZE, Math.random()*SIZE, Math.random()*1.8, 0, 6.284);
-      g.fill();
-    }
-    g.globalAlpha = 1;
 
     return c.toDataURL('image/jpeg', 0.9);
   }
 
-  /* ---------------- the sequence ---------------------------------------- */
+  /* ---------------- the sequence ----------------------------------------- */
 
   var prints = [];
   var current = -1;
@@ -1086,12 +1173,12 @@ body{
     busy = true;
     shutter.disabled = true;
     shutter.classList.add('push');
-    clack(0.34, 1400);
-    setTimeout(function(){ shutter.classList.remove('push'); }, 160);
+    clack(0.3, 1500);
+    setTimeout(function(){ shutter.classList.remove('push'); }, 150);
 
     var frame = null;
+    var shotFilm = film().label;
 
-    // 1 \u2014 curtains draw shut
     say('Curtain\u2026');
     hint.style.opacity = '0';
     booth.classList.add('closed');
@@ -1099,7 +1186,6 @@ body{
 
     wait(reduced ? 200 : 1500)
       .then(function(){
-        // 2 \u2014 the lamp counts you down through the fabric
         seam.style.transition = 'opacity .3s';
         seam.style.opacity = '.5';
         var n = 3;
@@ -1109,8 +1195,6 @@ body{
           countdown.classList.remove('on');
           void countdown.offsetWidth;
           countdown.classList.add('on');
-          lamp.classList.remove('lit');
-          setTimeout(function(){ lamp.classList.add('lit'); }, 90);
           tick();
           n--;
           return wait(900).then(beat);
@@ -1118,7 +1202,6 @@ body{
         return beat();
       })
       .then(function(){
-        // 3 \u2014 flash
         countdown.textContent = '';
         say('Hold still\u2026');
         frame = expose();
@@ -1131,17 +1214,16 @@ body{
         return wait(620);
       })
       .then(function(){
-        // 4 \u2014 curtains part again
         seam.style.opacity = '0';
         booth.classList.remove('closed');
         whoosh(1.5, 200, 1100, 0.045);
         return wait(reduced ? 160 : 900);
       })
       .then(function(){
-        // 5 \u2014 the print grinds out of the chute
         say('Printing\u2026');
         printimg.src = frame;
-        stage.classList.add('loaded');   // make room for the print on its way out
+        printimg.style.filter = 'none';
+        stage.classList.add('loaded');
         holder.classList.remove('on');
         printer.classList.remove('on');
         void printer.offsetWidth;
@@ -1150,11 +1232,10 @@ body{
         return wait(reduced ? 400 : 2200);
       })
       .then(function(){
-        // 6 \u2014 hand off to the real, spinnable print
         printer.classList.remove('on');
-        adopt({ url: frame, msg: '', stamp: dateStamp() }, true);
+        adopt({ url:frame, msg:'', stamp:dateStamp(), film:shotFilm }, true);
         clack(0.16, 900);
-        say(mode === 'live' ? 'Ready \u2014 sit up straight' : 'Ready when you are');
+        say('Ready when you are');
         busy = false;
         shutter.disabled = false;
       })
@@ -1168,7 +1249,7 @@ body{
 
   shutter.addEventListener('click', run);
 
-  /* ---------------- prints on the wire ---------------------------------- */
+  /* ---------------- prints ------------------------------------------------ */
 
   function adopt(print, isNew){
     if(isNew){
@@ -1179,6 +1260,7 @@ body{
     note.value = print.msg;
     caption.textContent = print.msg;
     stamp.textContent = print.stamp;
+    stampfilm.textContent = print.film;
     chars.textContent = print.msg.length + '/140';
 
     rotX = 0; rotY = 0; velX = 0; velY = 0; flipTo = null;
@@ -1195,10 +1277,11 @@ body{
     }
 
     hint.style.display = 'none';
+    colophon.hidden = false;
     drawWire();
     kick();
 
-    if(isNew){
+    if(isNew && !zoomed){
       var r = holder.getBoundingClientRect();
       if(r.top < 60 || r.bottom > window.innerHeight - 20){
         holder.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block:'center' });
@@ -1214,11 +1297,10 @@ body{
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'clip' + (i === current ? ' active' : '');
-      b.title = 'Print ' + (i+1);
-      b.setAttribute('aria-label', 'Show print ' + (i+1));
+      b.title = p.film + ' \u00b7 ' + p.stamp;
+      b.setAttribute('aria-label', 'Show print ' + (i+1) + ', ' + p.film);
       var im = document.createElement('img');
-      im.src = p.url;
-      im.alt = '';
+      im.src = p.url; im.alt = '';
       b.appendChild(im);
       b.addEventListener('click', function(){
         if(i === current) return;
@@ -1230,7 +1312,7 @@ body{
     });
   }
 
-  /* ---------------- writing on the back --------------------------------- */
+  /* ---------------- writing on the back ---------------------------------- */
 
   note.addEventListener('input', function(){
     var v = note.value;
@@ -1239,7 +1321,6 @@ body{
     if(prints[current]) prints[current].msg = v;
   });
 
-  // once you are actually writing, let the caret and selection behave
   note.addEventListener('pointerdown', function(e){
     if(document.activeElement === note) e.stopPropagation();
   });
@@ -1249,7 +1330,65 @@ body{
     e.stopPropagation();
   });
 
-  /* ---------------- spin, throw, flip ----------------------------------- */
+  /* ---------------- focused view ----------------------------------------- */
+
+  var zoomed = false;
+
+  function sizeZoom(){
+    if(!zoomed) return;
+    var w = polaroid.offsetWidth, h = polaroid.offsetHeight;
+    if(!w || !h) return;              /* not laid out yet - nothing to measure */
+    var k = Math.min((window.innerWidth * 0.92) / w, (window.innerHeight * 0.78) / h);
+    k = Math.max(1, Math.min(k, 3.4));
+    holder.style.setProperty('--zoom', k.toFixed(3));
+    lightstage.style.setProperty('--zoom', k.toFixed(3));
+  }
+
+  function openZoom(){
+    if(zoomed || current < 0) return;
+    zoomed = true;
+    lightbox.classList.add('on');     /* display it first, or the card measures 0 */
+    lightstage.appendChild(holder);
+    holder.classList.add('zoomed');
+    sizeZoom();
+    requestAnimationFrame(function(){ lightbox.classList.add('shown'); });
+    note.readOnly = false;
+    document.body.style.overflow = 'hidden';
+    closer.focus({ preventScroll:true });
+    clack(0.1, 1400);
+  }
+
+  function closeZoom(){
+    if(!zoomed) return;
+    zoomed = false;
+    note.blur();
+    note.readOnly = true;
+    document.body.style.overflow = '';
+    lightbox.classList.remove('shown');
+    setTimeout(function(){
+      lightbox.classList.remove('on');
+      holder.classList.remove('zoomed');
+      holder.style.removeProperty('--zoom');
+      stage.appendChild(holder);
+      kick();
+    }, reduced ? 10 : 320);
+    clack(0.08, 1800);
+  }
+
+  closer.addEventListener('click', closeZoom);
+
+  lightbox.addEventListener('click', function(e){
+    if(e.target === lightbox || e.target === lightstage ||
+       e.target.className === 'lbveil') closeZoom();
+  });
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && zoomed) closeZoom();
+  });
+
+  window.addEventListener('resize', sizeZoom);
+
+  /* ---------------- spin, throw, flip ------------------------------------ */
 
   var rotX = 0, rotY = 0, velX = 0, velY = 0;
   var flipTo = null;
@@ -1264,7 +1403,6 @@ body{
     back.style.pointerEvents = showingBack ? 'auto' : 'none';
     front.style.pointerEvents = showingBack ? 'none' : 'auto';
     if(!showingBack && document.activeElement === note){
-      // blurring inside a 3D transform can yank the page; hold our place
       var keep = window.scrollY;
       note.blur();
       if(window.scrollY !== keep) window.scrollTo(0, keep);
@@ -1294,7 +1432,6 @@ body{
           rotY += (snap - rotY) * 0.11;
           rotX += (0 - rotX) * 0.11;
           if(Math.abs(snap - rotY) < 0.25 && Math.abs(rotX) < 0.25){
-            // keep the angle from drifting into the thousands over a long session
             rotY = ((snap % 360) + 360) % 360;
             rotX = 0;
             apply();
@@ -1309,14 +1446,11 @@ body{
   }
 
   polaroid.addEventListener('pointerdown', function(e){
-    // a press on the writing area still starts a drag; a press that never
-    // travels turns into a click, and only then does the pen come out
-    wantsPen = (e.target === note);
+    wantsPen = zoomed && e.target === note;
     if(wantsPen) e.preventDefault();
     dragging = true;
     moved = 0;
-    lastX = e.clientX;
-    lastY = e.clientY;
+    lastX = e.clientX; lastY = e.clientY;
     pid = e.pointerId;
     velX = 0; velY = 0; flipTo = null;
     polaroid.classList.add('grabbing');
@@ -1326,17 +1460,19 @@ body{
 
   polaroid.addEventListener('pointermove', function(e){
     if(!dragging) return;
-    var dx = e.clientX - lastX;
-    var dy = e.clientY - lastY;
-    lastX = e.clientX;
-    lastY = e.clientY;
+    var dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
     moved += Math.abs(dx) + Math.abs(dy);
-    rotY += dx * 0.55;
-    rotX -= dy * 0.42;
+
+    /* the card is scaled up in the focused view, so a pixel of travel should
+       still mean the same amount of turn */
+    var k = zoomed ? 1 / (parseFloat(holder.style.getPropertyValue('--zoom')) || 1) : 1;
+    rotY += dx * 0.55 * k;
+    rotX -= dy * 0.42 * k;
     if(rotX > 62) rotX = 62;
     if(rotX < -62) rotX = -62;
-    velY = dx * 0.55;
-    velX = -dy * 0.42;
+    velY = dx * 0.55 * k;
+    velX = -dy * 0.42 * k;
   });
 
   function release(){
@@ -1345,16 +1481,16 @@ body{
     polaroid.classList.remove('grabbing');
     if(pid !== null && polaroid.hasPointerCapture(pid)) polaroid.releasePointerCapture(pid);
     pid = null;
+
     if(moved < 8){
       velX = 0; velY = 0;
-      if(wantsPen){
-        // a tap on the ruled area \u2014 pick up the pen, do not turn the print
+      if(!zoomed){
+        openZoom();                       /* a tap on the small print opens it */
+      }else if(wantsPen){
         note.focus({ preventScroll:true });
         var end = note.value.length;
         note.setSelectionRange(end, end);
       }else{
-        // a tap anywhere else \u2014 turn it over. The pen waits until you tap
-        // the ruled area, so a drag from there still spins the print.
         flipTo = Math.round(rotY / 180) * 180 + 180;
         clack(0.09, 3200);
       }
@@ -1366,12 +1502,12 @@ body{
   polaroid.addEventListener('pointerup', release);
   polaroid.addEventListener('pointercancel', release);
 
-  // keyboard: the print is reachable too
   polaroid.tabIndex = 0;
-  polaroid.setAttribute('aria-label', 'Polaroid print. Enter to flip, arrow keys to spin.');
+  polaroid.setAttribute('aria-label', 'Polaroid print. Enter to open, then Enter to flip and arrow keys to spin.');
   polaroid.addEventListener('keydown', function(e){
     if(e.key === 'Enter' || e.key === ' '){
       e.preventDefault();
+      if(!zoomed){ openZoom(); return; }
       flipTo = Math.round(rotY / 180) * 180 + 180;
       kick();
     }else if(e.key === 'ArrowLeft'){ velY -= 6; kick(); }
@@ -1380,8 +1516,10 @@ body{
     else if(e.key === 'ArrowDown'){ velX -= 5; kick(); }
   });
 
-  /* ---------------- boot ------------------------------------------------ */
+  /* ---------------- boot -------------------------------------------------- */
 
+  buildFilters();
+  preview();
   stamp.textContent = dateStamp();
   startStatic();
   setTimeout(tryCamera, 500);
