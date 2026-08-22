@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
-import { Caveat, Geist, Geist_Mono, Inter } from "next/font/google";
+import {
+  Caveat,
+  Geist,
+  Geist_Mono,
+  Inter,
+  Italianno,
+  M_PLUS_Rounded_1c,
+} from "next/font/google";
 import "./globals.css";
 
 import BackgroundControls from "@/components/background-controls";
@@ -31,6 +38,23 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+// The booth's two faces, straight from the design: a rounded sans for the
+// chunky outlined display type, and Italianno for anything "handwritten".
+// Scoped to /booth, which deliberately does not inherit the site theme.
+const rounded = M_PLUS_Rounded_1c({
+  variable: "--font-rounded",
+  subsets: ["latin"],
+  weight: ["400", "500", "700", "800", "900"],
+  display: "swap",
+});
+
+const italianno = Italianno({
+  variable: "--font-script",
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Every version of you",
   description: "A gallery of photos, floating in space.",
@@ -41,7 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // `dark` is pinned on: this is a night-sky app, there is no light mode to toggle to.
     <html
       lang="en"
-      className={`dark ${geistSans.variable} ${geistMono.variable} ${caveat.variable} ${inter.variable} h-full antialiased`}
+      className={`dark ${geistSans.variable} ${geistMono.variable} ${caveat.variable} ${inter.variable} ${rounded.variable} ${italianno.variable} h-full antialiased`}
     >
       {/* Transparent: the shader below is the page background, on every route. */}
       <body className="min-h-full flex flex-col">

@@ -4,6 +4,8 @@ import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Camera, Globe, Orbit, Plus } from 'lucide-react';
 
+import { PhotoStripIcon } from '@/components/ui/photo-strip-icon';
+
 import MacOSDock, { type DockApp } from '@/components/ui/mac-os-dock';
 
 /** macOS-style rounded tile behind each glyph. */
@@ -53,6 +55,17 @@ const DOCK_ITEMS: (DockApp & { href: string; external?: boolean })[] = [
     icon: (
       <Tile from="#36ff9b" to="#0b7a49">
         <Plus className="h-1/2 w-1/2 text-black" strokeWidth={2.75} />
+      </Tile>
+    ),
+  },
+  {
+    id: 'booth',
+    name: 'Photobooth',
+    href: '/booth',
+    // The booth's own pink, so the dock tile matches the room it opens into.
+    icon: (
+      <Tile from="#ffc7c9" to="#f07070">
+        <PhotoStripIcon className="h-3/5 w-3/5 text-[#3d1313]" />
       </Tile>
     ),
   },

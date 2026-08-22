@@ -166,3 +166,133 @@
     background: transparent;
   }
 }
+/*
+  ---------------------------------------------------------------------------
+  Vintage Photobooth
+  ---------------------------------------------------------------------------
+  Palette inherited from the Claude design. These are deliberately raw hexes
+  rather than shadcn tokens: the booth is a physical pink object dropped into a
+  black starfield app, so it must NOT inherit the surrounding theme.
+*/
+:root {
+  --pb-bg: #ffe5e6;
+  --pb-bg-reveal: #ffdbdc;
+  --pb-tray: #ffc7c9;
+  --pb-slot: #ffd8d9;
+  --pb-pink: #ff9c9c;
+  --pb-namebox: #f07070;
+  --pb-hair: #ec7777;
+  --pb-ink: #3d1313;
+  --pb-marker: #00f500;
+  --pb-paper: #fffaf8;
+  --pb-cream: #fff6ee;
+  --pb-kraft: #dcc3a6;
+
+
+  --pb-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pb-script: var(--font-script), "Snell Roundhand", cursive;
+  --pb-rounded: var(--font-rounded), ui-rounded, system-ui, sans-serif;
+
+  /* The signature: display type is cream with a hard ink outline and a pink
+     drop. Eight shadows because that is what an even outline costs in CSS. */
+  --pb-outline: -2px -2px 0 #3d1313, 2px -2px 0 #3d1313, -2px 2px 0 #3d1313,
+    2px 2px 0 #3d1313, 0 -2px 0 #3d1313, 0 2px 0 #3d1313, -2px 0 0 #3d1313,
+    2px 0 0 #3d1313, 7px 8px 0 #ff9c9c;
+  /* The same treatment at section-heading size. The hero's 7px pink drop is
+     scaled for 78px type; left at that offset on a 38px heading it detaches
+     and reads as a ghost rather than a shadow. */
+  --pb-outline-sm: -1.5px -1.5px 0 #3d1313, 1.5px -1.5px 0 #3d1313,
+    -1.5px 1.5px 0 #3d1313, 1.5px 1.5px 0 #3d1313, 0 -1.5px 0 #3d1313,
+    0 1.5px 0 #3d1313, -1.5px 0 0 #3d1313, 1.5px 0 0 #3d1313,
+    3px 4px 0 #ff9c9c;
+
+  --pb-glow: 0 0 5.217px currentColor;
+  --pb-film: repeating-linear-gradient(45deg, #f7f0ec 0 9px, #f1e7e2 9px 18px);
+}
+
+@keyframes pb-blink { 0%,55% { opacity: 1 } 56%,100% { opacity: .12 } }
+/*
+  The print grinding out of the slot, from photobooth.html.
+
+  Not a smooth translate. Each pair of steps advances then kicks back a couple
+  of percent — that stutter is what reads as a stepper motor catching on every
+  feed. A linear slide reads as a div moving.
+*/
+@keyframes pb-feed {
+  0% { transform: translateY(-101%) }
+  12% { transform: translateY(-88%) }
+  16% { transform: translateY(-90%) }
+  38% { transform: translateY(-58%) }
+  43% { transform: translateY(-60%) }
+  70% { transform: translateY(-22%) }
+  74% { transform: translateY(-24%) }
+  100% { transform: translateY(0) }
+}
+
+/* The print dropping into the holder and rocking to rest. */
+@keyframes pb-settle {
+  0% { transform: translateY(-52px) rotate(0deg) }
+  62% { transform: translateY(7px) rotate(-3.4deg) }
+  100% { transform: translateY(0) rotate(-2deg) }
+}
+@keyframes pb-flash { 0% { opacity: 0 } 5% { opacity: 1 } 45%,100% { opacity: 0 } }
+@keyframes pb-scan { from { transform: translateY(-40%) } to { transform: translateY(1400%) } }
+@keyframes pb-pop {
+  from { opacity: 0; transform: scale(1.4) }
+  60% { opacity: 1 }
+  to { opacity: 1; transform: scale(1) }
+}
+@keyframes pb-rise { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: translateY(0) } }
+/* No tilt: the print is a spinnable object now, and a filled rotation here
+   would fight the transform useSpin writes. It just rises in. */
+@keyframes pb-strip-in {
+  from { opacity: 0; transform: translateY(30px) }
+  to { opacity: 1; transform: none }
+}
+@keyframes pb-note-in {
+  from { opacity: 0; transform: translateY(70px) rotate(3deg) }
+  to { opacity: 1; transform: translateY(0) rotate(12.24deg) }
+}
+@keyframes pb-bob-a { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
+@keyframes pb-bob-b { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-9px) } }
+@keyframes pb-marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes pb-grain {
+  0% { transform: translate(0,0) } 20% { transform: translate(-14%,4%) }
+  40% { transform: translate(-4%,18%) } 60% { transform: translate(12%,0) }
+  80% { transform: translate(3%,26%) } 100% { transform: translate(0,0) }
+}
+
+/*
+  Reduced motion.
+
+  Not a blanket kill. "Reduce motion" means no vestibular triggers — nothing
+  that travels, scales, or spins — but opacity and filter changes are safe and
+  are doing real work here: the flash marks the shutter, the develop marks the
+  print coming up. Blanking those would leave the booth silently jumping
+  between states with no feedback at all.
+
+  So the MOVEMENT keyframes are redefined to no-ops while the durations stay
+  intact, which keeps the JS timeline and the CSS in step.
+*/
+@media (prefers-reduced-motion: reduce) {
+  /* Ambient drift: gone entirely. */
+  @keyframes pb-bob-a { 0%, 100% { transform: none } }
+  @keyframes pb-bob-b { 0%, 100% { transform: none } }
+  @keyframes pb-marquee { from, to { transform: none } }
+  @keyframes pb-scan { from, to { transform: translateY(-200%) } }
+  @keyframes pb-grain { 0%, 100% { transform: none } }
+
+  /* Entrances: arrive by fading, not by travelling. */
+  @keyframes pb-rise { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pb-strip-in { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pb-note-in { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pb-pop { from { opacity: 0 } to { opacity: 1 } }
+
+  /* The strip still has to leave the tray, but it cross-fades instead. */
+  @keyframes pb-feed { from { opacity: 0; transform: none } to { opacity: 1; transform: none } }
+  @keyframes pb-settle { from { opacity: 0; transform: none } to { opacity: 1; transform: none } }
+
+  /* pb-flash, pb-blink, pb-develop and pb-bloom are opacity and filter only.
+     They stay — they are the feedback, not decoration. */
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}

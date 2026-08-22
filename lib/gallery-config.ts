@@ -16,6 +16,15 @@ export type GalleryPhoto = {
   coords?: [number, number]
   /** ISO 8601, UTC. Formatted for display by `formatTakenAt` below. */
   takenAt?: string
+  /**
+   * Width / height of the image. Defaults to 1 — a square polaroid.
+   *
+   * A photobooth strip is roughly 0.3, and cropping it square would throw away
+   * two of its three frames. Cards keep a constant photo HEIGHT and take their
+   * width from this, so every card in the sphere stays the same height however
+   * differently shaped its picture is.
+   */
+  aspect?: number
 }
 
 /**
