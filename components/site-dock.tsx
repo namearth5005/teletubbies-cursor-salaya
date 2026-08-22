@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Globe, Orbit, Plus } from 'lucide-react';
+import { Camera, Globe, Orbit, Plus } from 'lucide-react';
 
 import MacOSDock, { type DockApp } from '@/components/ui/mac-os-dock';
 
@@ -29,8 +29,12 @@ function Tile({
   );
 }
 
-/** Dock order, left to right. `href` is where each one navigates. */
-const DOCK_ITEMS: (DockApp & { href: string })[] = [
+/**
+ * Dock order, left to right. `href` is where each one navigates.
+ * `external` marks a destination Next does not route to, so it needs a full
+ * page load rather than a client-side push.
+ */
+const DOCK_ITEMS: (DockApp & { href: string; external?: boolean })[] = [
   {
     id: 'globe',
     name: 'Globe',
@@ -62,6 +66,19 @@ const DOCK_ITEMS: (DockApp & { href: string })[] = [
       </Tile>
     ),
   },
+  {
+    id: 'photobooth',
+    name: 'Photobooth',
+    // A standalone page served straight out of public/, not a Next route.
+    href: '/photobooth.html',
+    external: true,
+    // The booth's own velvet, so it reads as its own thing next to the violets.
+    icon: (
+      <Tile from="#d1495b" to="#6e1220">
+        <Camera className="h-1/2 w-1/2 text-white" strokeWidth={1.75} />
+      </Tile>
+    ),
+  },
 ];
 
 export default function SiteDock() {
@@ -73,7 +90,12 @@ export default function SiteDock() {
 
   const handleAppClick = (appId: string) => {
     const target = DOCK_ITEMS.find((item) => item.id === appId);
-    if (target) router.push(target.href);
+    if (!target) return;
+    if (target.external) {
+      window.location.href = target.href;
+      return;
+    }
+    router.push(target.href);
   };
 
   return (

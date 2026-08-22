@@ -344,6 +344,12 @@ body{
 }
 .mute:hover{ color:var(--ink); border-color:var(--ink-faint); }
 .mute:focus-visible{ outline:2px solid var(--lamp); outline-offset:2px; }
+.mute.back{
+  display:grid;
+  place-items:center;
+  text-decoration:none;
+  font-size:15px;
+}
 
 /* ---------- chute + stage ---------- */
 
@@ -715,6 +721,8 @@ body{
       <div class="filters" id="filters" role="group" aria-label="Film stock"></div>
 
       <div class="shutterrow">
+        <a class="mute back" href="/" title="Back to the gallery"
+           aria-label="Back to the gallery">&#8592;</a>
         <button class="shutter" id="shutter" type="button" aria-label="Take a photo"></button>
         <button class="mute" id="mute" type="button" aria-label="Mute booth sounds" title="Booth sounds">&#9835;</button>
       </div>
