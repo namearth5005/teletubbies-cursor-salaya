@@ -1,0 +1,1389 @@
+<meta charset="utf-8">
+<title>Photo Automat No. 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Caveat:wght@500;600&family=DM+Mono:wght@400;500&display=swap">
+
+<style>
+:root{
+  --velvet:#6E1220;
+  --velvet-lit:#A32234;
+  --velvet-deep:#3D0A13;
+  --shell:#14100E;
+  --enamel:#2A2320;
+  --enamel-hi:#453A34;
+  --bulb:#F5B942;
+  --bulb-dim:#6B4E1E;
+  --paper:#F2EDE2;
+  --paper-edge:#DCD3C2;
+  --ink:#22303D;
+  --chrome:#B9B0A4;
+  --sign:#E8DFCE;
+
+  --display:'Big Shoulders Display','Haettenschweiler','Impact',sans-serif;
+  --mono:'DM Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+  --hand:'Caveat','Bradley Hand',cursive;
+
+  --pw:300px;   /* polaroid width */
+  --ph:364px;   /* polaroid height */
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:var(--shell);
+  color:var(--sign);
+  font-family:var(--mono);
+  overflow-x:hidden;
+}
+
+/* ---------- booth shell ---------- */
+
+.booth{
+  position:relative;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:0 0 64px;
+  background:
+    radial-gradient(120% 70% at 50% 8%, #35291F 0%, #1B1512 46%, #0D0A09 100%);
+  overflow:hidden;
+}
+
+/* warm pool of light on the floor */
+.booth::after{
+  content:"";
+  position:absolute;
+  left:50%; bottom:-14vh;
+  width:120vw; height:52vh;
+  transform:translateX(-50%);
+  background:radial-gradient(50% 50% at 50% 50%, rgba(245,185,66,.13), rgba(245,185,66,0) 70%);
+  pointer-events:none;
+}
+
+/* ---------- valance + curtains ---------- */
+
+.valance{
+  position:fixed;
+  inset:0 0 auto 0;
+  height:74px;
+  z-index:40;
+  background:
+    repeating-linear-gradient(90deg,
+      var(--velvet-deep) 0 14px,
+      var(--velvet) 14px 30px,
+      var(--velvet-lit) 30px 36px,
+      var(--velvet) 36px 52px);
+  box-shadow:0 14px 30px rgba(0,0,0,.6);
+}
+.valance::after{
+  content:"";
+  position:absolute;
+  left:0; right:0; top:100%;
+  height:17px;
+  background-image:radial-gradient(circle at 50% 0, var(--velvet) 0 16px, rgba(0,0,0,0) 17px);
+  background-size:32px 17px;
+  background-repeat:repeat-x;
+  filter:brightness(.82) drop-shadow(0 3px 5px rgba(0,0,0,.55));
+}
+.valance::before{
+  content:"";
+  position:absolute; inset:auto 0 0 0; height:4px;
+  background:linear-gradient(90deg,#8A6A2C,#E8C46A,#8A6A2C);
+  opacity:.55;
+}
+
+.curtain{
+  position:fixed;
+  top:0; bottom:0;
+  width:56vw;
+  z-index:30;
+  pointer-events:none;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,0) 22%, rgba(0,0,0,.5)),
+    repeating-linear-gradient(90deg,
+      var(--velvet-deep) 0 10px,
+      var(--velvet) 10px 34px,
+      var(--velvet-lit) 34px 42px,
+      var(--velvet) 42px 66px,
+      var(--velvet-deep) 66px 78px);
+  transition:transform 1.5s cubic-bezier(.62,.02,.3,1);
+  will-change:transform;
+}
+/* at rest the panels are gathered at the jambs, not gone */
+.curtain--l{ left:0;  transform:translateX(-86%); box-shadow:12px 0 40px rgba(0,0,0,.7); }
+.curtain--r{ right:0; transform:translateX(86%);  box-shadow:-12px 0 40px rgba(0,0,0,.7); }
+.booth.closed .curtain--l{ transform:translateX(-3%); }
+.booth.closed .curtain--r{ transform:translateX(3%); }
+
+/* light leaking through the gap where the panels meet */
+.seam{
+  position:fixed;
+  top:0; bottom:0; left:50%;
+  width:16px; margin-left:-8px;
+  z-index:31;
+  pointer-events:none;
+  opacity:0;
+  background:linear-gradient(90deg,rgba(245,185,66,0),rgba(255,240,205,.9),rgba(245,185,66,0));
+  filter:blur(6px);
+}
+
+.flash{
+  position:fixed; inset:0; z-index:60;
+  background:#FFF8EC;
+  opacity:0; pointer-events:none;
+}
+@keyframes pop{
+  0%{opacity:0} 6%{opacity:.96} 24%{opacity:.35} 100%{opacity:0}
+}
+.flash.fire{ animation:pop 620ms ease-out; }
+
+.count{
+  position:fixed; inset:0; z-index:50;
+  display:grid; place-items:center;
+  font-family:var(--display);
+  font-size:clamp(120px,26vw,300px);
+  font-weight:800;
+  color:var(--bulb);
+  text-shadow:0 0 44px rgba(245,185,66,.75), 0 0 140px rgba(245,185,66,.4);
+  pointer-events:none;
+  opacity:0;
+}
+@keyframes beat{
+  0%{opacity:0;transform:scale(.72)}
+  18%{opacity:1;transform:scale(1)}
+  70%{opacity:1;transform:scale(1.04)}
+  100%{opacity:0;transform:scale(1.1)}
+}
+.count.on{ animation:beat 900ms ease-out; }
+
+/* ---------- cabin ---------- */
+
+.cabin{
+  position:relative;
+  z-index:10;
+  margin-top:112px;
+  width:min(430px,90vw);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:18px;
+}
+
+.plate{
+  width:100%;
+  padding:12px 18px 14px;
+  border-radius:5px 5px 2px 2px;
+  background:linear-gradient(180deg,var(--enamel-hi),var(--enamel));
+  border:1px solid #0B0908;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 10px 26px rgba(0,0,0,.55);
+  text-align:center;
+}
+.plate h1{
+  margin:0;
+  font-family:var(--display);
+  font-weight:800;
+  font-size:44px;
+  line-height:.9;
+  letter-spacing:.16em;
+  text-indent:.16em;
+  color:var(--sign);
+  text-wrap:balance;
+}
+.plate .sub{
+  margin-top:7px;
+  font-size:10px;
+  letter-spacing:.34em;
+  text-indent:.34em;
+  color:#9A8C79;
+}
+
+.housing{
+  position:relative;
+  width:100%;
+  padding:20px;
+  border-radius:8px;
+  background:linear-gradient(180deg,#302823,#1A1512);
+  border:1px solid #0A0807;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 18px 44px rgba(0,0,0,.6);
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+}
+
+.rig{ display:flex; align-items:center; gap:16px; }
+
+.lens{
+  position:relative;
+  flex:0 0 auto;
+  width:62px; height:62px;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 38% 34%, #4A6470 0%, #16232A 42%, #05090B 66%, #1D1815 68%, #0A0807 100%);
+  box-shadow:0 0 0 5px #241E1A, 0 0 0 6px #060505, inset 0 0 12px #000;
+}
+.lens::after{
+  content:"";
+  position:absolute; top:12px; left:15px;
+  width:14px; height:9px; border-radius:50%;
+  background:rgba(255,255,255,.34);
+  filter:blur(1px);
+}
+
+.lamp{
+  flex:0 0 auto;
+  width:22px; height:22px; border-radius:50%;
+  background:var(--bulb-dim);
+  box-shadow:inset 0 -3px 5px rgba(0,0,0,.55), 0 0 0 4px #241E1A;
+  transition:background .25s, box-shadow .25s;
+}
+.lamp.lit{
+  background:var(--bulb);
+  box-shadow:inset 0 -3px 5px rgba(0,0,0,.2), 0 0 0 4px #241E1A, 0 0 26px rgba(245,185,66,.9);
+}
+
+.status{
+  flex:1 1 auto;
+  min-width:0;
+  font-size:11px;
+  letter-spacing:.2em;
+  color:#A2937D;
+  text-transform:uppercase;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.finder{
+  position:relative;
+  width:100%;
+  aspect-ratio:1;
+  border-radius:3px;
+  overflow:hidden;
+  background:#0A0908;
+  box-shadow:inset 0 0 0 1px #000, inset 0 0 40px rgba(0,0,0,.9);
+}
+.finder video,
+.finder canvas,
+.finder img{
+  position:absolute;
+  inset:0;
+  width:100%; height:100%;
+  object-fit:cover;
+  display:block;
+  filter:sepia(.34) saturate(.78) contrast(1.06) brightness(.94);
+}
+.finder video{ transform:scaleX(-1); }
+.finder [hidden]{ display:none !important; }
+.finder::after{
+  content:"";
+  position:absolute; inset:0;
+  pointer-events:none;
+  background:radial-gradient(70% 70% at 50% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,.62) 100%);
+}
+.crop{
+  position:absolute; inset:14px;
+  border:1px solid rgba(245,185,66,.28);
+  pointer-events:none;
+}
+.crop span{ position:absolute; width:12px; height:12px; border:2px solid rgba(245,185,66,.7); }
+.crop span:nth-child(1){ top:-1px; left:-1px; border-right:0; border-bottom:0 }
+.crop span:nth-child(2){ top:-1px; right:-1px; border-left:0; border-bottom:0 }
+.crop span:nth-child(3){ bottom:-1px; left:-1px; border-right:0; border-top:0 }
+.crop span:nth-child(4){ bottom:-1px; right:-1px; border-left:0; border-top:0 }
+
+.pickwrap{
+  position:absolute;
+  left:0; right:0; bottom:0;
+  padding:12px;
+  display:none;
+  justify-content:center;
+}
+.pickwrap.show{ display:flex; }
+.pick{
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:#0F0C0A;
+  background:var(--chrome);
+  border:0;
+  border-radius:2px;
+  padding:8px 14px;
+  cursor:pointer;
+}
+.pick:hover{ background:#D6CCBD; }
+.pick:focus-visible{ outline:2px solid var(--bulb); outline-offset:3px; }
+
+/* controls */
+
+.controls{ display:flex; align-items:center; gap:14px; }
+
+.shutter{
+  position:relative;
+  width:84px; height:84px;
+  border-radius:50%;
+  border:0;
+  cursor:pointer;
+  background:radial-gradient(circle at 40% 32%, #D8443F 0%, #A82420 52%, #6B1210 100%);
+  box-shadow:
+    0 0 0 6px #1D1815,
+    0 0 0 9px #3B322C,
+    0 9px 0 #4A0F0D,
+    0 16px 26px rgba(0,0,0,.65);
+  transition:transform .07s ease, box-shadow .07s ease;
+  font-family:var(--display);
+  font-weight:800;
+  font-size:19px;
+  letter-spacing:.14em;
+  text-indent:.14em;
+  color:#FFE2D6;
+  text-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+.shutter:hover{ filter:brightness(1.07); }
+.shutter:focus-visible{ outline:2px solid var(--bulb); outline-offset:12px; }
+.shutter:active,
+.shutter.push{
+  transform:translateY(7px);
+  box-shadow:0 0 0 6px #1D1815, 0 0 0 9px #3B322C, 0 2px 0 #4A0F0D, 0 6px 12px rgba(0,0,0,.6);
+}
+.shutter[disabled]{ cursor:wait; filter:grayscale(.5) brightness(.7); }
+
+.mute{
+  width:38px; height:38px;
+  border-radius:50%;
+  border:1px solid #0A0807;
+  background:linear-gradient(180deg,#3B322C,#231D19);
+  color:#A2937D;
+  font-size:14px;
+  cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+.mute:hover{ color:var(--bulb); }
+.mute:focus-visible{ outline:2px solid var(--bulb); outline-offset:3px; }
+
+/* ---------- chute + stage ---------- */
+
+.chute{
+  position:relative;
+  z-index:10;
+  margin-top:26px;
+  width:min(430px,90vw);
+  height:30px;
+  border-radius:4px;
+  background:linear-gradient(180deg,#2E2621,#171310);
+  border:1px solid #0A0807;
+  box-shadow:0 12px 26px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.1);
+  display:grid;
+  place-items:center;
+}
+.chute .mouth{
+  width:calc(var(--pw) + 12px);
+  max-width:86%;
+  height:9px;
+  border-radius:2px;
+  background:#050404;
+  box-shadow:inset 0 3px 6px #000, 0 1px 0 rgba(255,255,255,.09);
+}
+
+.stage{
+  position:relative;
+  z-index:9;
+  margin-top:0;
+  width:min(430px,90vw);
+  min-height:132px;                      /* no print yet — do not reserve the void */
+  padding-top:52px;
+  display:flex;
+  justify-content:center;
+  perspective:1400px;
+  transition:min-height .5s ease;
+}
+.stage.loaded{ min-height:calc(var(--ph) + 96px); }
+
+.hint{
+  position:absolute;
+  top:calc(50% - 10px);
+  left:0; right:0;
+  text-align:center;
+  font-size:11px;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:#6B6055;
+  pointer-events:none;
+}
+
+/* the flat print grinding out of the slot */
+.printer{
+  position:absolute;
+  top:0; left:50%;
+  width:var(--pw); height:var(--ph);
+  margin-left:calc(var(--pw) / -2);
+  overflow:hidden;
+  display:none;
+}
+.printer.on{ display:block; }
+.printer .card{
+  position:absolute; inset:0;
+  transform:translateY(-101%);
+}
+@keyframes grind{
+  0%{ transform:translateY(-101%) }
+  12%{ transform:translateY(-88%) }
+  16%{ transform:translateY(-90%) }
+  38%{ transform:translateY(-58%) }
+  43%{ transform:translateY(-60%) }
+  70%{ transform:translateY(-22%) }
+  74%{ transform:translateY(-24%) }
+  100%{ transform:translateY(0) }
+}
+.printer.on .card{ animation:grind 2200ms cubic-bezier(.4,.02,.5,1) forwards; }
+
+.holder{
+  transform-style:preserve-3d;
+  display:none;
+}
+.holder.on{ display:block; }
+@keyframes settle{
+  0%{ transform:translateY(-52px) rotate(0deg) }
+  62%{ transform:translateY(7px) rotate(-3.4deg) }
+  100%{ transform:translateY(0) rotate(-2deg) }
+}
+.holder.on{ animation:settle 700ms cubic-bezier(.3,.9,.35,1) both; }
+
+/* ---------- the polaroid ---------- */
+
+.polaroid{
+  position:relative;
+  width:var(--pw); height:var(--ph);
+  transform-style:preserve-3d;
+  cursor:grab;
+  touch-action:none;
+  user-select:none;
+}
+.polaroid.grabbing{ cursor:grabbing; }
+
+.face{
+  position:absolute; inset:0;
+  backface-visibility:hidden;
+  border-radius:3px;
+  padding:17px 17px 81px;
+  box-shadow:0 22px 40px rgba(0,0,0,.62), 0 2px 5px rgba(0,0,0,.5);
+}
+.face.front{
+  background:linear-gradient(168deg,var(--paper) 0%, #EAE3D5 62%, var(--paper-edge) 100%);
+}
+.face.back{
+  transform:rotateY(180deg);
+  padding:20px 20px 22px;
+  background:linear-gradient(168deg,#EDE6D9 0%, #E2D9C8 100%);
+  display:flex;
+  flex-direction:column;
+}
+
+.shot{
+  position:relative;
+  width:100%; height:266px;
+  border-radius:1px;
+  overflow:hidden;
+  background:#161210;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.35);
+}
+.shot img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+/* chemistry coming up */
+@keyframes develop{
+  0%{ opacity:1 } 100%{ opacity:0 }
+}
+.emulsion{
+  position:absolute; inset:0;
+  background:linear-gradient(160deg,#4A5348,#2E3830 60%,#1D241F);
+  pointer-events:none;
+  opacity:0;                 /* only the fresh print is still coming up */
+}
+.developing .emulsion{ animation:develop 4200ms ease-in forwards; }
+@keyframes bloom{
+  0%{ filter:contrast(.55) saturate(.15) brightness(1.5) }
+  40%{ filter:contrast(.8) saturate(.55) brightness(1.14) }
+  100%{ filter:none }
+}
+.developing .shot img{ animation:bloom 4200ms ease-in forwards; }
+
+.caption{
+  position:absolute;
+  left:20px; right:20px; bottom:26px;
+  font-family:var(--hand);
+  font-size:21px;
+  color:var(--ink);
+  text-align:center;
+  opacity:.9;
+  pointer-events:none;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+
+/* back of the print */
+.stampline{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  font-size:8.5px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:#9B8F7C;
+  border-bottom:1px solid rgba(0,0,0,.14);
+  padding-bottom:7px;
+}
+.note{
+  flex:1 1 auto;
+  margin-top:14px;
+  width:100%;
+  border:0;
+  resize:none;
+  background:
+    repeating-linear-gradient(180deg,
+      rgba(0,0,0,0) 0 33px,
+      rgba(34,48,61,.16) 33px 34px);
+  font-family:var(--hand);
+  font-size:25px;
+  line-height:34px;
+  color:var(--ink);
+  padding:0 2px;
+  outline:0;
+  cursor:text;
+}
+.note::placeholder{ color:rgba(34,48,61,.32); }
+.note:focus{ background-color:rgba(245,185,66,.09); }
+.backfoot{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:8.5px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#9B8F7C;
+  padding-top:8px;
+}
+.count-chars{ font-variant-numeric:tabular-nums; }
+
+/* ---------- drying wire ---------- */
+
+.wire{
+  position:relative;
+  z-index:8;
+  margin-top:34px;
+  width:min(760px,92vw);
+  min-height:96px;
+  display:none;
+}
+.wire.on{ display:block; }
+.wire::before{
+  content:"";
+  position:absolute;
+  left:0; right:0; top:6px;
+  height:1px;
+  background:linear-gradient(90deg,rgba(0,0,0,0),#6B6055 12%,#6B6055 88%,rgba(0,0,0,0));
+}
+.wire .rail{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:16px;
+  padding-top:6px;
+}
+.clip{
+  position:relative;
+  width:64px;
+  padding:5px 5px 13px;
+  border:0;
+  border-radius:2px;
+  background:var(--paper);
+  box-shadow:0 8px 16px rgba(0,0,0,.5);
+  cursor:pointer;
+  transform-origin:top center;
+  transition:transform .18s ease, filter .18s ease;
+  filter:brightness(.82);
+}
+.clip img{ width:100%; height:54px; object-fit:cover; display:block; }
+.clip::before{
+  content:"";
+  position:absolute;
+  top:-8px; left:50%;
+  width:9px; height:16px;
+  margin-left:-4.5px;
+  border-radius:2px;
+  background:linear-gradient(180deg,#C8A96B,#8A7238);
+  box-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+.clip:nth-child(odd){ transform:rotate(-3deg); }
+.clip:nth-child(even){ transform:rotate(2.5deg); }
+.clip:hover{ filter:brightness(1); transform:rotate(0deg) translateY(-3px); }
+.clip:focus-visible{ outline:2px solid var(--bulb); outline-offset:4px; }
+.clip.active{ filter:brightness(1); box-shadow:0 8px 16px rgba(0,0,0,.5), 0 0 0 2px var(--bulb); }
+
+.colophon{
+  margin-top:44px;
+  font-size:10px;
+  letter-spacing:.26em;
+  text-transform:uppercase;
+  color:#5C5248;
+  text-align:center;
+  z-index:8;
+}
+
+@media (max-width:520px){
+  :root{ --pw:252px; --ph:306px; }
+  .shot{ height:224px; }
+  .face{ padding:14px 14px 68px; }
+  .plate h1{ font-size:34px; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  .curtain{ transition-duration:.24s; }
+  .printer.on .card{ animation-duration:.4s; }
+  .holder.on{ animation-duration:.2s; }
+  .developing .emulsion,
+  .developing .shot img{ animation-duration:.9s; }
+  .flash.fire{ animation-duration:.24s; }
+}
+</style>
+
+<div class="booth" id="booth">
+  <div class="valance"></div>
+  <div class="curtain curtain--l"></div>
+  <div class="curtain curtain--r"></div>
+  <div class="seam" id="seam"></div>
+
+  <section class="cabin">
+    <div class="plate">
+      <h1>Photo Automat</h1>
+      <div class="sub">One pose &middot; No. 4 &middot; 25&cent;</div>
+    </div>
+
+    <div class="housing">
+      <div class="rig">
+        <div class="lens"></div>
+        <div class="lamp" id="lamp"></div>
+        <div class="status" id="status">Waking the lamp&hellip;</div>
+      </div>
+
+      <div class="finder">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="standin" width="600" height="600" hidden></canvas>
+        <img id="stillview" alt="" hidden>
+        <div class="crop"><span></span><span></span><span></span><span></span></div>
+        <div class="pickwrap" id="pickwrap">
+          <button class="pick" id="pick" type="button">Load a photo instead</button>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="shutter" id="shutter" type="button">Push</button>
+        <button class="mute" id="mute" type="button" aria-label="Mute booth sounds" title="Booth sounds">&#9835;</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="chute"><div class="mouth"></div></div>
+
+  <div class="stage" id="stage">
+    <div class="hint" id="hint">Press the button. Mind the curtain.</div>
+
+    <div class="printer" id="printer">
+      <div class="card">
+        <div class="face front">
+          <div class="shot"><img id="printimg" alt=""></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="holder" id="holder">
+      <div class="polaroid" id="polaroid">
+        <div class="face front" id="front">
+          <div class="shot" id="shot">
+            <img id="photo" alt="Your photobooth portrait">
+            <div class="emulsion"></div>
+          </div>
+          <div class="caption" id="caption"></div>
+        </div>
+        <div class="face back" id="back">
+          <div class="stampline">
+            <span>Photo Automat No. 4</span>
+            <span id="stamp"></span>
+          </div>
+          <textarea class="note" id="note" maxlength="140" rows="3"
+            placeholder="write something on the back&hellip;"></textarea>
+          <div class="backfoot">
+            <span>Click the print to turn it over</span>
+            <span class="count-chars" id="chars">0/140</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wire" id="wire"><div class="rail" id="rail"></div></div>
+
+  <p class="colophon">Drag to spin &middot; click to flip &middot; the ink is yours</p>
+</div>
+
+<div class="count" id="countdown"></div>
+<div class="flash" id="flash"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var booth = document.getElementById('booth');
+  var seam = document.getElementById('seam');
+  var flash = document.getElementById('flash');
+  var countdown = document.getElementById('countdown');
+  var lamp = document.getElementById('lamp');
+  var status = document.getElementById('status');
+  var video = document.getElementById('video');
+  var standin = document.getElementById('standin');
+  var stillview = document.getElementById('stillview');
+  var pickwrap = document.getElementById('pickwrap');
+  var pick = document.getElementById('pick');
+  var file = document.getElementById('file');
+  var shutter = document.getElementById('shutter');
+  var mute = document.getElementById('mute');
+  var stage = document.getElementById('stage');
+  var hint = document.getElementById('hint');
+  var printer = document.getElementById('printer');
+  var printimg = document.getElementById('printimg');
+  var holder = document.getElementById('holder');
+  var polaroid = document.getElementById('polaroid');
+  var front = document.getElementById('front');
+  var back = document.getElementById('back');
+  var shot = document.getElementById('shot');
+  var photo = document.getElementById('photo');
+  var caption = document.getElementById('caption');
+  var stamp = document.getElementById('stamp');
+  var note = document.getElementById('note');
+  var chars = document.getElementById('chars');
+  var wire = document.getElementById('wire');
+  var rail = document.getElementById('rail');
+
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var SIZE = 760;
+
+  /* ---------------- sound: everything synthesised, no assets ------------- */
+
+  var audio = null, soundOn = true;
+
+  function ac(){
+    if(!audio){
+      var C = window.AudioContext || window.webkitAudioContext;
+      if(!C) return null;
+      audio = new C();
+    }
+    if(audio.state === 'suspended') audio.resume();
+    return audio;
+  }
+
+  function noise(dur){
+    var a = ac();
+    var n = Math.floor(a.sampleRate * dur);
+    var buf = a.createBuffer(1, n, a.sampleRate);
+    var d = buf.getChannelData(0);
+    for(var i=0;i<n;i++) d[i] = Math.random()*2-1;
+    var src = a.createBufferSource();
+    src.buffer = buf;
+    return src;
+  }
+
+  // filtered noise sweep \u2014 curtain fabric, print rollers
+  function whoosh(dur, f0, f1, gain){
+    if(!soundOn || !ac()) return;
+    var a = audio, t = a.currentTime;
+    var src = noise(dur);
+    var flt = a.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.Q.value = 0.8;
+    flt.frequency.setValueAtTime(f0, t);
+    flt.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    var g = a.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + dur*0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(flt); flt.connect(g); g.connect(a.destination);
+    src.start(t); src.stop(t + dur);
+  }
+
+  // mechanical clack \u2014 shutter, relay
+  function clack(gain, freq){
+    if(!soundOn || !ac()) return;
+    var a = audio, t = a.currentTime;
+    var src = noise(0.06);
+    var flt = a.createBiquadFilter();
+    flt.type = 'highpass';
+    flt.frequency.value = freq || 1800;
+    var g = a.createGain();
+    g.gain.setValueAtTime(gain || 0.3, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    src.connect(flt); flt.connect(g); g.connect(a.destination);
+    src.start(t); src.stop(t + 0.07);
+  }
+
+  // tungsten tick of the countdown lamp
+  function tick(){
+    if(!soundOn || !ac()) return;
+    var a = audio, t = a.currentTime;
+    var o = a.createOscillator();
+    var g = a.createGain();
+    o.type = 'square';
+    o.frequency.setValueAtTime(680, t);
+    o.frequency.exponentialRampToValueAtTime(220, t + 0.09);
+    g.gain.setValueAtTime(0.09, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + 0.13);
+  }
+
+  // servo whir while the print grinds out
+  function whir(dur){
+    if(!soundOn || !ac()) return;
+    var a = audio, t = a.currentTime;
+    var o = a.createOscillator();
+    var g = a.createGain();
+    var lfo = a.createOscillator();
+    var lg = a.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(72, t);
+    o.frequency.linearRampToValueAtTime(88, t + dur);
+    lfo.type = 'square';
+    lfo.frequency.value = 26;
+    lg.gain.value = 0.035;
+    lfo.connect(lg); lg.connect(g.gain);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.055, t + 0.12);
+    g.gain.setValueAtTime(0.055, t + dur - 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur);
+    lfo.start(t); lfo.stop(t + dur);
+  }
+
+  mute.addEventListener('click', function(){
+    soundOn = !soundOn;
+    mute.innerHTML = soundOn ? '&#9835;' : '&#215;';
+    mute.setAttribute('aria-label', soundOn ? 'Mute booth sounds' : 'Unmute booth sounds');
+    mute.style.color = soundOn ? '' : '#5C5248';
+  });
+
+  /* ---------------- the subject: camera, a loaded file, or the empty booth */
+
+  var mode = 'none';   // 'live' | 'still' | 'none'
+  var still = new Image();
+
+  function say(t){ status.textContent = t; }
+
+  function drawEmptyBooth(){
+    var g = standin.getContext('2d');
+    var W = standin.width, H = standin.height;
+    g.fillStyle = '#241017';
+    g.fillRect(0,0,W,H);
+    // velvet backdrop, irregular folds
+    for(var x=0; x<W; x+=1){
+      var f = Math.sin(x*0.055) * Math.sin(x*0.017 + 1.2);
+      var v = 0.5 + f*0.5;
+      g.fillStyle = 'rgba(' + Math.round(70+v*95) + ',' + Math.round(14+v*24) + ',' + Math.round(28+v*30) + ',1)';
+      g.fillRect(x, 0, 1, H*0.78);
+    }
+    // floor
+    var fl = g.createLinearGradient(0, H*0.78, 0, H);
+    fl.addColorStop(0, '#2B211A');
+    fl.addColorStop(1, '#120D0A');
+    g.fillStyle = fl;
+    g.fillRect(0, H*0.78, W, H*0.22);
+    // pool of lamp light
+    var pool = g.createRadialGradient(W*0.5, H*0.40, 10, W*0.5, H*0.40, W*0.52);
+    pool.addColorStop(0, 'rgba(245,185,66,.20)');
+    pool.addColorStop(1, 'rgba(245,185,66,0)');
+    g.fillStyle = pool;
+    g.fillRect(0,0,W,H);
+    // the stool, waiting
+    g.fillStyle = '#0E0A08';
+    g.fillRect(W*0.40, H*0.62, W*0.20, H*0.035);
+    g.fillRect(W*0.425, H*0.655, W*0.018, H*0.15);
+    g.fillRect(W*0.557, H*0.655, W*0.018, H*0.15);
+    g.fillRect(W*0.415, H*0.72, W*0.17, H*0.014);
+  }
+
+  function startStatic(){
+    standin.hidden = false;
+    video.hidden = true;
+    drawEmptyBooth();
+  }
+
+  function tryCamera(){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      say('No camera on this device');
+      mode = 'none';
+      startStatic();
+      pickwrap.classList.add('show');
+      lamp.classList.add('lit');
+      return;
+    }
+    say('Asking for the camera\u2026');
+    navigator.mediaDevices.getUserMedia({ video:{ width:{ideal:1280}, height:{ideal:1280}, facingMode:'user' }, audio:false })
+      .then(function(stream){
+        video.srcObject = stream;
+        return video.play();
+      })
+      .then(function(){
+        mode = 'live';
+        video.hidden = false;
+        standin.hidden = true;
+        stillview.hidden = true;
+        pickwrap.classList.remove('show');
+        lamp.classList.add('lit');
+        say('Ready \u2014 sit up straight');
+      })
+      .catch(function(){
+        mode = 'none';
+        startStatic();
+        pickwrap.classList.add('show');
+        lamp.classList.add('lit');
+        say('No camera \u2014 shooting the empty booth');
+      });
+  }
+
+  pick.addEventListener('click', function(){ file.click(); });
+
+  file.addEventListener('change', function(){
+    var f = file.files && file.files[0];
+    if(!f) return;
+    var url = URL.createObjectURL(f);
+    still.onload = function(){
+      mode = 'still';
+      stillview.src = url;
+      stillview.hidden = false;
+      video.hidden = true;
+      standin.hidden = true;
+      pickwrap.classList.remove('show');
+      say('Photo loaded \u2014 ready when you are');
+    };
+    still.onerror = function(){ say('That file would not open'); };
+    still.src = url;
+  });
+
+  /* ---------------- vintage development pass ---------------------------- */
+
+  function source(){
+    if(mode === 'live' && video.videoWidth) return { el:video, w:video.videoWidth, h:video.videoHeight, mirror:true };
+    if(mode === 'still' && still.naturalWidth) return { el:still, w:still.naturalWidth, h:still.naturalHeight, mirror:false };
+    return null;
+  }
+
+  function expose(){
+    var c = document.createElement('canvas');
+    c.width = c.height = SIZE;
+    var g = c.getContext('2d');
+    var src = source();
+
+    if(src){
+      var r = Math.max(SIZE/src.w, SIZE/src.h);
+      var dw = src.w*r, dh = src.h*r;
+      g.save();
+      if(src.mirror){ g.translate(SIZE,0); g.scale(-1,1); }
+      g.drawImage(src.el, (SIZE-dw)/2, (SIZE-dh)/2, dw, dh);
+      g.restore();
+    }else{
+      drawEmptyBooth();
+      g.drawImage(standin, 0, 0, SIZE, SIZE);
+    }
+
+    // grade it: sepia bias, lifted blacks, vignette, silver grain
+    var img = g.getImageData(0,0,SIZE,SIZE);
+    var d = img.data;
+    var cx = SIZE/2, cy = SIZE/2, maxd = Math.sqrt(cx*cx + cy*cy);
+    for(var i=0, p=0; i<d.length; i+=4, p++){
+      var x = p % SIZE, y = (p / SIZE) | 0;
+      var rr = d[i], gg = d[i+1], bb = d[i+2];
+
+      // sepia mix at 55%
+      var sr = rr*0.393 + gg*0.769 + bb*0.189;
+      var sg = rr*0.349 + gg*0.686 + bb*0.168;
+      var sb = rr*0.272 + gg*0.534 + bb*0.131;
+      rr = rr*0.45 + sr*0.55;
+      gg = gg*0.45 + sg*0.55;
+      bb = bb*0.45 + sb*0.55;
+
+      // faded stock: lift the blacks, pull the whites down, warm shift
+      rr = 20 + rr*0.90; gg = 17 + gg*0.87; bb = 14 + bb*0.80;
+      rr *= 1.05; bb *= 0.93;
+
+      // vignette
+      var dx = x-cx, dy = y-cy;
+      var dist = Math.sqrt(dx*dx + dy*dy) / maxd;
+      var vig = 1 - Math.pow(Math.max(0, dist-0.42) / 0.58, 1.7) * 0.62;
+      rr *= vig; gg *= vig; bb *= vig;
+
+      // grain
+      var n = (Math.random()-0.5) * 26;
+      rr += n; gg += n; bb += n;
+
+      d[i]   = rr < 0 ? 0 : rr > 255 ? 255 : rr;
+      d[i+1] = gg < 0 ? 0 : gg > 255 ? 255 : gg;
+      d[i+2] = bb < 0 ? 0 : bb > 255 ? 255 : bb;
+    }
+    g.putImageData(img, 0, 0);
+
+    // flash bloom off the top-left, the way a booth bulb sits
+    var bl = g.createRadialGradient(SIZE*0.34, SIZE*0.26, 10, SIZE*0.34, SIZE*0.26, SIZE*0.72);
+    bl.addColorStop(0, 'rgba(255,244,214,.20)');
+    bl.addColorStop(1, 'rgba(255,244,214,0)');
+    g.fillStyle = bl;
+    g.fillRect(0,0,SIZE,SIZE);
+
+    // emulsion scratches and dust
+    g.globalAlpha = 0.10;
+    g.strokeStyle = '#FFF6E2';
+    for(var s=0; s<4; s++){
+      var sx = Math.random()*SIZE;
+      g.beginPath();
+      g.moveTo(sx, Math.random()*SIZE*0.4);
+      g.lineTo(sx + (Math.random()-0.5)*8, Math.random()*SIZE*0.5 + SIZE*0.5);
+      g.lineWidth = Math.random() < 0.5 ? 1 : 2;
+      g.stroke();
+    }
+    g.globalAlpha = 0.16;
+    for(var k=0; k<26; k++){
+      g.fillStyle = Math.random() < 0.5 ? '#FFF6E2' : '#1A120C';
+      g.beginPath();
+      g.arc(Math.random()*SIZE, Math.random()*SIZE, Math.random()*1.8, 0, 6.284);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+
+    return c.toDataURL('image/jpeg', 0.9);
+  }
+
+  /* ---------------- the sequence ---------------------------------------- */
+
+  var prints = [];
+  var current = -1;
+  var busy = false;
+
+  function wait(ms){
+    return new Promise(function(res){ setTimeout(res, reduced ? Math.min(ms, 160) : ms); });
+  }
+
+  function dateStamp(){
+    var d = new Date();
+    var m = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    return String(d.getDate()).padStart(2,'0') + ' ' + m[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  function run(){
+    if(busy) return;
+    busy = true;
+    shutter.disabled = true;
+    shutter.classList.add('push');
+    clack(0.34, 1400);
+    setTimeout(function(){ shutter.classList.remove('push'); }, 160);
+
+    var frame = null;
+
+    // 1 \u2014 curtains draw shut
+    say('Curtain\u2026');
+    hint.style.opacity = '0';
+    booth.classList.add('closed');
+    whoosh(1.5, 900, 160, 0.055);
+
+    wait(reduced ? 200 : 1500)
+      .then(function(){
+        // 2 \u2014 the lamp counts you down through the fabric
+        seam.style.transition = 'opacity .3s';
+        seam.style.opacity = '.5';
+        var n = 3;
+        function beat(){
+          if(n === 0) return Promise.resolve();
+          countdown.textContent = String(n);
+          countdown.classList.remove('on');
+          void countdown.offsetWidth;
+          countdown.classList.add('on');
+          lamp.classList.remove('lit');
+          setTimeout(function(){ lamp.classList.add('lit'); }, 90);
+          tick();
+          n--;
+          return wait(900).then(beat);
+        }
+        return beat();
+      })
+      .then(function(){
+        // 3 \u2014 flash
+        countdown.textContent = '';
+        say('Hold still\u2026');
+        frame = expose();
+        flash.classList.remove('fire');
+        void flash.offsetWidth;
+        flash.classList.add('fire');
+        seam.style.opacity = '1';
+        clack(0.5, 2600);
+        whoosh(0.4, 4000, 500, 0.05);
+        return wait(620);
+      })
+      .then(function(){
+        // 4 \u2014 curtains part again
+        seam.style.opacity = '0';
+        booth.classList.remove('closed');
+        whoosh(1.5, 200, 1100, 0.045);
+        return wait(reduced ? 160 : 900);
+      })
+      .then(function(){
+        // 5 \u2014 the print grinds out of the chute
+        say('Printing\u2026');
+        printimg.src = frame;
+        stage.classList.add('loaded');   // make room for the print on its way out
+        holder.classList.remove('on');
+        printer.classList.remove('on');
+        void printer.offsetWidth;
+        printer.classList.add('on');
+        whir(reduced ? 0.4 : 2.2);
+        return wait(reduced ? 400 : 2200);
+      })
+      .then(function(){
+        // 6 \u2014 hand off to the real, spinnable print
+        printer.classList.remove('on');
+        adopt({ url: frame, msg: '', stamp: dateStamp() }, true);
+        clack(0.16, 900);
+        say(mode === 'live' ? 'Ready \u2014 sit up straight' : 'Ready when you are');
+        busy = false;
+        shutter.disabled = false;
+      })
+      .catch(function(){
+        busy = false;
+        shutter.disabled = false;
+        booth.classList.remove('closed');
+        say('The booth jammed \u2014 press again');
+      });
+  }
+
+  shutter.addEventListener('click', run);
+
+  /* ---------------- prints on the wire ---------------------------------- */
+
+  function adopt(print, isNew){
+    if(isNew){
+      prints.push(print);
+      current = prints.length - 1;
+    }
+    photo.src = print.url;
+    note.value = print.msg;
+    caption.textContent = print.msg;
+    stamp.textContent = print.stamp;
+    chars.textContent = print.msg.length + '/140';
+
+    rotX = 0; rotY = 0; velX = 0; velY = 0; flipTo = null;
+    apply();
+
+    holder.classList.remove('on');
+    void holder.offsetWidth;
+    holder.classList.add('on');
+
+    shot.classList.remove('developing');
+    if(isNew){
+      void shot.offsetWidth;
+      shot.classList.add('developing');
+    }
+
+    hint.style.display = 'none';
+    drawWire();
+    kick();
+
+    if(isNew){
+      var r = holder.getBoundingClientRect();
+      if(r.top < 60 || r.bottom > window.innerHeight - 20){
+        holder.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block:'center' });
+      }
+    }
+  }
+
+  function drawWire(){
+    if(!prints.length) return;
+    wire.classList.add('on');
+    rail.innerHTML = '';
+    prints.forEach(function(p, i){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'clip' + (i === current ? ' active' : '');
+      b.title = 'Print ' + (i+1);
+      b.setAttribute('aria-label', 'Show print ' + (i+1));
+      var im = document.createElement('img');
+      im.src = p.url;
+      im.alt = '';
+      b.appendChild(im);
+      b.addEventListener('click', function(){
+        if(i === current) return;
+        current = i;
+        adopt(prints[i], false);
+        clack(0.12, 2200);
+      });
+      rail.appendChild(b);
+    });
+  }
+
+  /* ---------------- writing on the back --------------------------------- */
+
+  note.addEventListener('input', function(){
+    var v = note.value;
+    chars.textContent = v.length + '/140';
+    caption.textContent = v;
+    if(prints[current]) prints[current].msg = v;
+  });
+
+  // once you are actually writing, let the caret and selection behave
+  note.addEventListener('pointerdown', function(e){
+    if(document.activeElement === note) e.stopPropagation();
+  });
+
+  note.addEventListener('keydown', function(e){
+    if(e.key === 'Escape') note.blur();
+    e.stopPropagation();
+  });
+
+  /* ---------------- spin, throw, flip ----------------------------------- */
+
+  var rotX = 0, rotY = 0, velX = 0, velY = 0;
+  var flipTo = null;
+  var dragging = false, moved = 0, lastX = 0, lastY = 0, pid = null;
+  var wantsPen = false;
+  var running = false;
+
+  function apply(){
+    polaroid.style.transform = 'rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg)';
+    var norm = ((rotY % 360) + 360) % 360;
+    var showingBack = norm > 90 && norm < 270;
+    back.style.pointerEvents = showingBack ? 'auto' : 'none';
+    front.style.pointerEvents = showingBack ? 'none' : 'auto';
+    if(!showingBack && document.activeElement === note){
+      // blurring inside a 3D transform can yank the page; hold our place
+      var keep = window.scrollY;
+      note.blur();
+      if(window.scrollY !== keep) window.scrollTo(0, keep);
+    }
+  }
+
+  function kick(){
+    if(running) return;
+    running = true;
+    requestAnimationFrame(step);
+  }
+
+  function step(){
+    if(!dragging){
+      if(flipTo !== null){
+        rotY += (flipTo - rotY) * 0.16;
+        if(Math.abs(flipTo - rotY) < 0.4){ rotY = flipTo; flipTo = null; }
+        rotX += (0 - rotX) * 0.16;
+      }else{
+        rotY += velY;
+        rotX += velX;
+        velY *= 0.945;
+        velX *= 0.93;
+        if(Math.abs(velY) < 0.35 && Math.abs(velX) < 0.35){
+          velY = 0; velX = 0;
+          var snap = Math.round(rotY / 180) * 180;
+          rotY += (snap - rotY) * 0.11;
+          rotX += (0 - rotX) * 0.11;
+          if(Math.abs(snap - rotY) < 0.25 && Math.abs(rotX) < 0.25){
+            // keep the angle from drifting into the thousands over a long session
+            rotY = ((snap % 360) + 360) % 360;
+            rotX = 0;
+            apply();
+            running = false;
+            return;
+          }
+        }
+      }
+    }
+    apply();
+    requestAnimationFrame(step);
+  }
+
+  polaroid.addEventListener('pointerdown', function(e){
+    // a press on the writing area still starts a drag; a press that never
+    // travels turns into a click, and only then does the pen come out
+    wantsPen = (e.target === note);
+    if(wantsPen) e.preventDefault();
+    dragging = true;
+    moved = 0;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    pid = e.pointerId;
+    velX = 0; velY = 0; flipTo = null;
+    polaroid.classList.add('grabbing');
+    polaroid.setPointerCapture(pid);
+    kick();
+  });
+
+  polaroid.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    var dx = e.clientX - lastX;
+    var dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    rotY += dx * 0.55;
+    rotX -= dy * 0.42;
+    if(rotX > 62) rotX = 62;
+    if(rotX < -62) rotX = -62;
+    velY = dx * 0.55;
+    velX = -dy * 0.42;
+  });
+
+  function release(){
+    if(!dragging) return;
+    dragging = false;
+    polaroid.classList.remove('grabbing');
+    if(pid !== null && polaroid.hasPointerCapture(pid)) polaroid.releasePointerCapture(pid);
+    pid = null;
+    if(moved < 8){
+      velX = 0; velY = 0;
+      if(wantsPen){
+        // a tap on the ruled area \u2014 pick up the pen, do not turn the print
+        note.focus({ preventScroll:true });
+        var end = note.value.length;
+        note.setSelectionRange(end, end);
+      }else{
+        // a tap anywhere else \u2014 turn it over. The pen waits until you tap
+        // the ruled area, so a drag from there still spins the print.
+        flipTo = Math.round(rotY / 180) * 180 + 180;
+        clack(0.09, 3200);
+      }
+    }
+    wantsPen = false;
+    kick();
+  }
+
+  polaroid.addEventListener('pointerup', release);
+  polaroid.addEventListener('pointercancel', release);
+
+  // keyboard: the print is reachable too
+  polaroid.tabIndex = 0;
+  polaroid.setAttribute('aria-label', 'Polaroid print. Enter to flip, arrow keys to spin.');
+  polaroid.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      flipTo = Math.round(rotY / 180) * 180 + 180;
+      kick();
+    }else if(e.key === 'ArrowLeft'){ velY -= 6; kick(); }
+    else if(e.key === 'ArrowRight'){ velY += 6; kick(); }
+    else if(e.key === 'ArrowUp'){ velX += 5; kick(); }
+    else if(e.key === 'ArrowDown'){ velX -= 5; kick(); }
+  });
+
+  /* ---------------- boot ------------------------------------------------ */
+
+  stamp.textContent = dateStamp();
+  startStatic();
+  setTimeout(tryCamera, 500);
+})();
+</script>

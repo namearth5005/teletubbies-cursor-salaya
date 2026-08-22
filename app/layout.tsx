@@ -1,6 +1,15 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Italianno, M_PLUS_Rounded_1c } from "next/font/google";
+import {
+  Caveat,
+  Geist,
+  Geist_Mono,
+  Inter,
+  Italianno,
+  M_PLUS_Rounded_1c,
+} from "next/font/google";
 import "./globals.css";
+
+import SiteDock from "@/components/site-dock";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -12,8 +21,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Handwriting for the caption written on the bottom of each polaroid.
+const caveat = Caveat({
+  variable: "--font-caveat",
+  subsets: ["latin"],
+});
+
+// Body face called for by the Violet Disco theme.
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+});
+
 // The booth's two faces, straight from the design: a rounded sans for the
 // chunky outlined display type, and Italianno for anything "handwritten".
+// Scoped to /booth, which deliberately does not inherit the site theme.
 const rounded = M_PLUS_Rounded_1c({
   variable: "--font-rounded",
   subsets: ["latin"],
@@ -35,12 +57,16 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // `dark` is pinned on: this is a night-sky app, there is no light mode to toggle to.
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${rounded.variable} ${italianno.variable} h-full antialiased`}
+      className={`dark ${geistSans.variable} ${geistMono.variable} ${caveat.variable} ${inter.variable} ${rounded.variable} ${italianno.variable} h-full antialiased`}
     >
       {/* bg-black here too, so there is no white flash before the canvas paints. */}
-      <body className="min-h-full flex flex-col bg-black">{children}</body>
+      <body className="min-h-full flex flex-col bg-black">
+        {children}
+        <SiteDock />
+      </body>
     </html>
   );
 }
