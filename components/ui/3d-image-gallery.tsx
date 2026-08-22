@@ -17,10 +17,15 @@ import React, {
 } from "react"
 import * as THREE from "three"
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber"
-import { Environment, Html, OrbitControls, Plane, Sphere } from "@react-three/drei"
-import { Download, Heart, PenLine, X } from "lucide-react"
+import { Environment, Html, OrbitControls, Plane } from "@react-three/drei"
+import { CalendarDays, Clock, Download, Heart, MapPin, PenLine, X } from "lucide-react"
 
-import { GALLERY_PHOTOS, GALLERY_TITLE, type GalleryPhoto } from "@/lib/gallery-config"
+import {
+  GALLERY_PHOTOS,
+  GALLERY_TITLE,
+  formatTakenAt,
+  type GalleryPhoto,
+} from "@/lib/gallery-config"
 
 /** Violet Disco primary. Mirrors --primary in globals.css, for the WebGL side that cannot read CSS vars. */
 const ACCENT = "#a855f7"
@@ -255,89 +260,6 @@ function CardProvider({
   )
 
   return <CardContext.Provider value={value}>{children}</CardContext.Provider>
-}
-
-/* =========================
-   Starfield Background
-   ========================= */
-
-function StarfieldBackground() {
-  const mountRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const mount = mountRef.current
-    if (!mount) return
-
-    const scene = new THREE.Scene()
-    const camera = new THREE.PerspectiveCamera(
-      75,
-      window.innerWidth / window.innerHeight,
-      0.1,
-      2000
-    )
-    // Guarded as well as gated: context creation can still fail after the capability check
-    // (GPU process crash, driver reset) and an uncaught throw here would blank the page.
-    let renderer: THREE.WebGLRenderer
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-    } catch (err) {
-      console.warn("Starfield disabled — could not create a WebGL context.", err)
-      return
-    }
-    renderer.setSize(window.innerWidth, window.innerHeight)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setClearColor(0x000000, 1)
-    mount.appendChild(renderer.domElement)
-
-    const starsGeometry = new THREE.BufferGeometry()
-    const starsCount = 10000
-    const positions = new Float32Array(starsCount * 3)
-    for (let i = 0; i < starsCount; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 2000
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 2000
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 2000
-    }
-    starsGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3))
-    const starsMaterial = new THREE.PointsMaterial({
-      color: 0xffffff,
-      size: 0.7,
-      sizeAttenuation: true,
-    })
-    const stars = new THREE.Points(starsGeometry, starsMaterial)
-    scene.add(stars)
-
-    camera.position.z = 10
-
-    let animationId = 0
-    const animate = () => {
-      animationId = requestAnimationFrame(animate)
-      stars.rotation.y += 0.0001
-      stars.rotation.x += 0.00005
-      renderer.render(scene, camera)
-    }
-    animate()
-
-    const handleResize = () => {
-      camera.aspect = window.innerWidth / window.innerHeight
-      camera.updateProjectionMatrix()
-      renderer.setSize(window.innerWidth, window.innerHeight)
-    }
-    window.addEventListener("resize", handleResize)
-
-    return () => {
-      window.removeEventListener("resize", handleResize)
-      cancelAnimationFrame(animationId)
-      // `mount` is captured above; reading mountRef.current here would be null after unmount.
-      if (renderer.domElement.parentNode === mount) {
-        mount.removeChild(renderer.domElement)
-      }
-      renderer.dispose()
-      starsGeometry.dispose()
-      starsMaterial.dispose()
-    }
-  }, [])
-
-  return <div ref={mountRef} className="fixed top-0 left-0 w-full h-full z-0 bg-black" />
 }
 
 /* =========================
@@ -592,11 +514,38 @@ function PolaroidViewer({ card, onClose }: { card: GalleryPhoto; onClose: () => 
               className="flex flex-col p-[7%]"
             >
               <p
-                className="mb-2 text-3xl leading-none"
+                className="text-3xl leading-none"
                 style={{ fontFamily: "var(--font-caveat)", color: POLAROID_INK, opacity: 0.55 }}
               >
                 {card.title}
               </p>
+
+              {/* Where and when, the way it would be stamped on the back of a print. */}
+              <div
+                className="mt-2 mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-b pb-3 text-[11px] uppercase tracking-wide"
+                style={{ color: POLAROID_INK, opacity: 0.5, borderColor: "rgba(31,31,31,0.18)" }}
+              >
+                {card.location && (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3" strokeWidth={2} />
+                    {card.location}
+                  </span>
+                )}
+                {card.takenAt && (
+                  <>
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarDays className="h-3 w-3" strokeWidth={2} />
+                      {formatTakenAt(card.takenAt).date}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3 w-3" strokeWidth={2} />
+                      {formatTakenAt(card.takenAt).time}
+                    </span>
+                  </>
+                )}
+                {!card.location && !card.takenAt && <span>No details recorded</span>}
+              </div>
+
               <textarea
                 value={note}
                 onChange={(e) => writeNote(card.id, e.target.value)}
@@ -739,19 +688,9 @@ function CardGalaxy() {
 
   return (
     <>
-      <Sphere args={[2, 32, 32]}>
-        <meshStandardMaterial color="#1a1a2e" transparent opacity={0.15} wireframe />
-      </Sphere>
-      <Sphere args={[12, 32, 32]}>
-        <meshStandardMaterial color={ACCENT} transparent opacity={0.05} wireframe />
-      </Sphere>
-      <Sphere args={[16, 32, 32]}>
-        <meshStandardMaterial color={ACCENT} transparent opacity={0.03} wireframe />
-      </Sphere>
-      <Sphere args={[20, 32, 32]}>
-        <meshStandardMaterial color={ACCENT} transparent opacity={0.02} wireframe />
-      </Sphere>
-
+      {/* No wireframe spheres. They were scaffolding tuned for a black starfield and
+          read as scratches over the shader background — the layout maths below does
+          not depend on them, so the photos simply float on their own. */}
       {cards.map((card, i) => (
         <FloatingCard key={card.id} card={card} position={cardPositions[i]} />
       ))}
@@ -773,7 +712,7 @@ export type StellarCardGalleryProps = {
 /** Shown when the browser has no WebGL. Still lets you see every photo. */
 function WebGLUnavailable({ photos, title }: { photos: GalleryPhoto[]; title: string }) {
   return (
-    <div className="w-full min-h-screen bg-black text-white px-10 py-10">
+    <div className="w-full min-h-screen text-white px-10 py-10">
       <h1 className="text-2xl font-bold">{title}</h1>
 
       <div className="mt-4 max-w-3xl rounded-lg border border-white/15 bg-white/5 p-4 text-sm">
@@ -835,15 +774,17 @@ export default function StellarCardGallery({
 
   return (
     <CardProvider cards={photos}>
-      <div className="w-full h-screen relative overflow-hidden bg-black">
-        <StarfieldBackground />
-
+      {/* No background of its own — the shader in the root layout shows through. */}
+      <div className="w-full h-screen relative overflow-hidden">
         <Canvas
           camera={{ position: [0, 0, 15], fov: 60 }}
           dpr={[1, 2]}
+          gl={{ alpha: true, antialias: true }}
           className="absolute inset-0 z-10"
           onCreated={({ gl }) => {
             gl.domElement.style.pointerEvents = "auto"
+            // Transparent clear, so the shader background is visible behind the cards.
+            gl.setClearAlpha(0)
           }}
         >
           <Suspense fallback={null}>

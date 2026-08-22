@@ -34,7 +34,7 @@ const defaultMarkers: PolaroidMarker[] = [
 export function GlobePolaroids({
   markers = defaultMarkers,
   className = "",
-  speed = 0.003,
+  speed = 0.0007,
 }: GlobePolaroidsProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pointerInteracting = useRef<{ x: number; y: number } | null>(null)
