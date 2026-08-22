@@ -13,6 +13,8 @@ export interface PolaroidMarker {
   image: string
   caption: string
   rotate: number
+  /** Links the pin back to a photo in gallery-config, so clicking opens the viewer. */
+  photoId?: string
 }
 
 export interface GlobePolaroidsProps {
@@ -20,7 +22,21 @@ export interface GlobePolaroidsProps {
   className?: string
   /** Radians per frame of idle spin. */
   speed?: number
+  /** Multiplier on drag distance. 1 is the tuned default. */
+  sensitivity?: number
+  /** Supplied by the page; makes the polaroids clickable. */
+  onSelect?: (marker: PolaroidMarker) => void
 }
+
+/**
+ * Drag distance is divided by these to get radians. Lower divisor = more sensitive.
+ * The vertical figure used to be 1000, which made it almost impossible to tip the
+ * globe far enough to see the poles.
+ */
+const DRAG_DIVISOR = { phi: 140, theta: 300 }
+
+/** Stop the drag just short of the poles, where the projection turns inside out. */
+const THETA_LIMIT = 1.35
 
 const defaultMarkers: PolaroidMarker[] = [
   { id: "polaroid-sf", location: [37.78, -122.44], image: "https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=240&h=240&fit=crop", caption: "San Francisco", rotate: -5 },
@@ -34,7 +50,9 @@ const defaultMarkers: PolaroidMarker[] = [
 export function GlobePolaroids({
   markers = defaultMarkers,
   className = "",
-  speed = 0.003,
+  speed = 0.0007,
+  sensitivity = 1,
+  onSelect,
 }: GlobePolaroidsProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pointerInteracting = useRef<{ x: number; y: number } | null>(null)
@@ -43,17 +61,54 @@ export function GlobePolaroids({
   const thetaOffsetRef = useRef(0)
   const isPausedRef = useRef(false)
 
+  // Read inside pointer handlers and the RAF loop, so changing it does not re-init cobe.
+  const sensitivityRef = useRef(sensitivity)
+  useEffect(() => {
+    sensitivityRef.current = sensitivity
+  })
+  const speedRef = useRef(speed)
+  useEffect(() => {
+    speedRef.current = speed
+  })
+
   const handlePointerDown = useCallback((e: React.PointerEvent) => {
     pointerInteracting.current = { x: e.clientX, y: e.clientY }
     if (canvasRef.current) canvasRef.current.style.cursor = "grabbing"
     isPausedRef.current = true
   }, [])
 
+  // Polaroids sit above the canvas, so a press on one has to start a globe drag too —
+  // otherwise the parts of the globe covered by photos would be dead to dragging.
+  // It only counts as a click if the pointer barely moved.
+  const pressStart = useRef<{ x: number; y: number } | null>(null)
+
+  const handlePolaroidPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      pressStart.current = { x: e.clientX, y: e.clientY }
+      handlePointerDown(e)
+    },
+    [handlePointerDown]
+  )
+
+  const handlePolaroidClick = useCallback(
+    (marker: PolaroidMarker, e: React.MouseEvent) => {
+      const start = pressStart.current
+      pressStart.current = null
+      if (!onSelect) return
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5) return
+      onSelect(marker)
+    },
+    [onSelect]
+  )
+
   const handlePointerUp = useCallback(() => {
     if (pointerInteracting.current !== null) {
       // Bank the drag so the globe keeps the rotation you let go at.
       phiOffsetRef.current += dragOffset.current.phi
-      thetaOffsetRef.current += dragOffset.current.theta
+      thetaOffsetRef.current = Math.max(
+        -THETA_LIMIT,
+        Math.min(THETA_LIMIT, thetaOffsetRef.current + dragOffset.current.theta)
+      )
       dragOffset.current = { phi: 0, theta: 0 }
     }
     pointerInteracting.current = null
@@ -63,11 +118,11 @@ export function GlobePolaroids({
 
   useEffect(() => {
     const handlePointerMove = (e: PointerEvent) => {
-      if (pointerInteracting.current !== null) {
-        dragOffset.current = {
-          phi: (e.clientX - pointerInteracting.current.x) / 300,
-          theta: (e.clientY - pointerInteracting.current.y) / 1000,
-        }
+      if (pointerInteracting.current === null) return
+      const s = sensitivityRef.current
+      dragOffset.current = {
+        phi: ((e.clientX - pointerInteracting.current.x) / DRAG_DIVISOR.phi) * s,
+        theta: ((e.clientY - pointerInteracting.current.y) / DRAG_DIVISOR.theta) * s,
       }
     }
     window.addEventListener("pointermove", handlePointerMove, { passive: true })
@@ -89,10 +144,12 @@ export function GlobePolaroids({
     let resizeObserver: ResizeObserver | null = null
 
     const animate = () => {
-      if (!isPausedRef.current) phi += speed
+      if (!isPausedRef.current) phi += speedRef.current
+      const theta = 0.2 + thetaOffsetRef.current + dragOffset.current.theta
       globe?.update({
         phi: phi + phiOffsetRef.current + dragOffset.current.phi,
-        theta: 0.2 + thetaOffsetRef.current + dragOffset.current.theta,
+        // Clamped live as well as on release, so you cannot drag through the pole.
+        theta: Math.max(-THETA_LIMIT, Math.min(THETA_LIMIT, theta)),
       })
       animationId = requestAnimationFrame(animate)
     }
@@ -149,7 +206,8 @@ export function GlobePolaroids({
       resizeObserver?.disconnect()
       globe?.destroy()
     }
-  }, [markers, speed])
+    // speed and sensitivity are read through refs — they must not re-init cobe.
+  }, [markers])
 
   return (
     <div className={`relative aspect-square select-none ${className}`}>
@@ -173,6 +231,22 @@ export function GlobePolaroids({
           // CSS Anchor Positioning. `.cobe-polaroid` hides these where that is unsupported
           // (see globals.css) rather than letting them pile up in the corner.
           className="cobe-polaroid"
+          role={onSelect ? "button" : undefined}
+          tabIndex={onSelect ? 0 : undefined}
+          aria-label={onSelect ? `Open ${m.caption}` : undefined}
+          title={onSelect ? m.caption : undefined}
+          onPointerDown={onSelect ? handlePolaroidPointerDown : undefined}
+          onClick={onSelect ? (e) => handlePolaroidClick(m, e) : undefined}
+          onKeyDown={
+            onSelect
+              ? (e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault()
+                    onSelect(m)
+                  }
+                }
+              : undefined
+          }
           style={
             {
               position: "absolute",
@@ -185,7 +259,9 @@ export function GlobePolaroids({
               padding: "6px 6px 24px",
               boxShadow: "0 2px 8px rgba(0,0,0,0.35), 0 1px 2px rgba(0,0,0,0.2)",
               transform: `rotate(${m.rotate}deg)`,
-              pointerEvents: "none",
+              pointerEvents: onSelect ? "auto" : "none",
+              cursor: onSelect ? "pointer" : "default",
+              touchAction: "none",
               opacity: `var(--cobe-visible-${m.id}, 0)`,
               filter: `blur(calc((1 - var(--cobe-visible-${m.id}, 0)) * 8px))`,
               transition: "opacity 0.3s, filter 0.3s",

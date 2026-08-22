@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { Caveat, Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 
+import BackgroundControls from "@/components/background-controls";
+import { CardProvider } from "@/components/photo-context";
+import { CardModal } from "@/components/photo-viewer";
 import SiteDock from "@/components/site-dock";
+import SimplexNoiseBackground from "@/components/ui/simplex-noise-background";
+import { GALLERY_PHOTOS } from "@/lib/gallery-config";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -38,10 +43,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`dark ${geistSans.variable} ${geistMono.variable} ${caveat.variable} ${inter.variable} h-full antialiased`}
     >
-      {/* bg-black here too, so there is no white flash before the canvas paints. */}
-      <body className="min-h-full flex flex-col bg-black">
-        {children}
-        <SiteDock />
+      {/* Transparent: the shader below is the page background, on every route. */}
+      <body className="min-h-full flex flex-col">
+        <SimplexNoiseBackground />
+        {/* One photo store and one viewer for the whole app: the galaxy and the globe
+            open the same polaroid, with the same notes and favourites. */}
+        <CardProvider cards={GALLERY_PHOTOS}>
+          {children}
+          <SiteDock />
+          <CardModal />
+        </CardProvider>
+        <BackgroundControls />
       </body>
     </html>
   );
