@@ -28,12 +28,15 @@ export function PhotoStrip({
   personalization,
   frame,
   developing = false,
+  caption,
 }: {
   photos: (string | null)[];
   personalization: Personalization;
   frame: FrameKey;
   /** Runs the chemistry: only the print still coming out of the tray. */
   developing?: boolean;
+  /** Whatever was written on the back, shown on the front as it is typed. */
+  caption?: string;
 }) {
   const f = FRAMES[frame];
 
@@ -112,7 +115,16 @@ export function PhotoStrip({
           </div>
         ))}
 
-        <div className="mt-auto flex w-full items-baseline justify-between">
+        {caption ? (
+          <div
+            className="mt-auto w-full break-words text-center leading-[1.1] text-[color:var(--pb-ink)]"
+            style={{ fontFamily: "var(--pb-script)", fontSize: 20 }}
+          >
+            {caption}
+          </div>
+        ) : null}
+
+        <div className={`${caption ? "mt-2" : "mt-auto"} flex w-full items-baseline justify-between`}>
           <span
             style={{ fontFamily: "var(--pb-script)", fontSize: 26 }}
             className="leading-[.9] text-[color:var(--pb-ink)]"

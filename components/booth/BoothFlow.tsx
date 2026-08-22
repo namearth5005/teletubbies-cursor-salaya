@@ -608,7 +608,7 @@ function Printing({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: P
 
       {/* The strip feeds out from behind the tray. overflow-hidden is the mouth. */}
       <div className="relative z-[1] -mt-[6px] h-[400px] w-[230px] overflow-hidden">
-        <div className="flex w-[230px] justify-center [animation:pb-feed_4200ms_cubic-bezier(.3,.05,.3,1)_both]">
+        <div className="flex w-[230px] justify-center [animation:pb-feed_4200ms_cubic-bezier(.4,.02,.5,1)_both]">
           <PhotoStrip photos={m.photos} personalization={p} frame={frame} developing />
         </div>
       </div>
@@ -626,6 +626,9 @@ function Reveal({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: Per
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<"save" | "add" | null>(null);
   const [added, setAdded] = useState(false);
+  // Seeded from the link so a received card arrives already written on, but
+  // it is the visitor's to change.
+  const [note, setNote] = useState(p.note);
 
   const say = (text: string) => {
     setMsg(text);
@@ -633,7 +636,7 @@ function Reveal({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: Per
   };
 
   const copy = async () => {
-    const url = buildShareUrl(window.location.origin, p, { frame });
+    const url = buildShareUrl(window.location.origin, { ...p, note }, { frame });
     try {
       await navigator.clipboard.writeText(url);
       say("link copied");
@@ -684,7 +687,7 @@ function Reveal({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: Per
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden px-10 py-16 pb-32">
       <Grid />
-      <SpinnablePrint m={m} p={p} frame={frame} />
+      <SpinnablePrint m={m} p={p} frame={frame} note={note} onNote={setNote} />
 
       <div className="relative mt-10 flex flex-wrap justify-center gap-4 [animation:pb-rise_.6s_.5s_cubic-bezier(.2,.8,.25,1)_both]">
         <Pill onClick={addToGalaxy} disabled={busy !== null}>
@@ -724,12 +727,17 @@ function SpinnablePrint({
   m,
   p,
   frame,
+  note,
+  onNote,
 }: {
   m: ReturnType<typeof useBoothMachine>;
   p: Personalization;
   frame: FrameKey;
+  note: string;
+  onNote: (v: string) => void;
 }) {
   const { elRef, handlers, flip, showingBack } = useSpin();
+  const noteRef = useRef<HTMLTextAreaElement | null>(null);
 
   // The booth turns it over on its own once, so the note is discovered rather
   // than hidden behind an instruction nobody reads.
@@ -741,9 +749,16 @@ function SpinnablePrint({
     }
   }, [m.showNote, flip]);
 
+  /*
+    Both faces sit on the same plane, so they z-fight and the front bleeds
+    through the back mirrored. Pushing each one a hair along its own normal
+    separates them; backface-visibility then has an unambiguous winner.
+  */
+  const face = "absolute inset-0 [backface-visibility:hidden] [-webkit-backface-visibility:hidden]";
+
   return (
     <div className="relative flex flex-col items-center">
-      <div style={{ perspective: 1400 }} className="[animation:pb-strip-in_.7s_cubic-bezier(.2,.8,.25,1)_both]">
+      <div style={{ perspective: 1400 }} className="[animation:pb-settle_.7s_cubic-bezier(.3,.9,.35,1)_both]">
         <div
           ref={elRef}
           role="button"
@@ -758,42 +773,69 @@ function SpinnablePrint({
           }}
           {...handlers}
         >
-          <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
-            <PhotoStrip photos={m.photos} personalization={p} frame={frame} />
+          <div className={face} style={{ transform: "translateZ(0.6px)" }}>
+            <PhotoStrip photos={m.photos} personalization={p} frame={frame} caption={note} />
           </div>
 
-          {/* The back: the same card stock, turned over and written on. */}
+          {/* The back: card stock you can actually write on. */}
           <div
-            className="absolute inset-0 flex flex-col rounded-[5px] border-2 border-[color:var(--pb-ink)] px-6 py-7"
+            className={`${face} flex flex-col rounded-[5px] border-2 border-[color:var(--pb-ink)] px-5 py-5`}
             style={{
-              backfaceVisibility: "hidden",
-              transform: "rotateY(180deg)",
+              transform: "rotateY(180deg) translateZ(0.6px)",
               background: "var(--pb-kraft)",
             }}
           >
-            <span style={{ font: "800 8px/1 var(--pb-mono)", letterSpacing: ".24em" }} className="uppercase text-[rgba(61,19,19,.5)]">
-              to
-            </span>
-            <span style={{ fontFamily: "var(--pb-script)", fontSize: 40 }} className="mt-1 leading-[.95] text-[color:var(--pb-ink)]">
-              {p.to}
-            </span>
-            <span style={{ fontFamily: "var(--pb-script)", fontSize: 26 }} className="mt-4 leading-[1.25] text-[color:var(--pb-ink)]">
-              {p.note}
-            </span>
-            <span className="mt-auto">
-              <span style={{ font: "800 8px/1 var(--pb-mono)", letterSpacing: ".24em" }} className="block uppercase text-[rgba(61,19,19,.5)]">
-                from
-              </span>
-              <span style={{ fontFamily: "var(--pb-script)", fontSize: 30 }} className="leading-[.9] text-[color:var(--pb-ink)]">
-                {p.from}
-              </span>
-            </span>
+            <div
+              className="flex items-baseline justify-between border-b border-[rgba(61,19,19,.16)] pb-2 uppercase"
+              style={{ font: "800 7.5px/1 var(--pb-mono)", letterSpacing: ".16em", color: "rgba(61,19,19,.55)" }}
+            >
+              <span>booth no. 04</span>
+              <span>{p.year}</span>
+            </div>
+
+            <textarea
+              ref={noteRef}
+              value={note}
+              onChange={(e) => onNote(e.target.value.slice(0, 140))}
+              maxLength={140}
+              rows={3}
+              placeholder="write something on the back…"
+              aria-label="Write a note on the back of the print"
+              // A press that lands on the ruled area still starts a drag; only
+              // a press that never travels puts the pen in your hand. Once the
+              // caret is actually in here, the drag must not steal the events.
+              onPointerDown={(e) => {
+                if (document.activeElement === noteRef.current) e.stopPropagation();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") noteRef.current?.blur();
+                e.stopPropagation();
+              }}
+              className="mt-3 w-full flex-1 resize-none border-0 bg-transparent p-0 outline-0 placeholder:text-[rgba(61,19,19,.32)]"
+              style={{
+                fontFamily: "var(--pb-script)",
+                fontSize: 25,
+                lineHeight: "34px",
+                color: "var(--pb-ink)",
+                // Ruled lines, drawn to the same rhythm as the line-height.
+                backgroundImage:
+                  "repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 33px,rgba(61,19,19,.16) 33px 34px)",
+              }}
+            />
+
+            <div
+              className="flex items-center justify-between pt-2 uppercase"
+              style={{ font: "800 7.5px/1 var(--pb-mono)", letterSpacing: ".14em", color: "rgba(61,19,19,.55)" }}
+            >
+              <span>to {p.to} · from {p.from}</span>
+              <span className="tabular-nums">{note.length}/140</span>
+            </div>
           </div>
         </div>
       </div>
 
       <p style={{ font: "800 9px/1 var(--pb-mono)", letterSpacing: ".28em" }} className="mt-6 uppercase text-[rgba(61,19,19,.45)]">
-        drag to spin · tap to {showingBack ? "see the photos" : "read the note"}
+        drag to spin · tap to {showingBack ? "see the photos" : "write on the back"}
       </p>
     </div>
   );

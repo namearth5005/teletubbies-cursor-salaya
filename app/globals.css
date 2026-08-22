@@ -211,7 +211,30 @@
 }
 
 @keyframes pb-blink { 0%,55% { opacity: 1 } 56%,100% { opacity: .12 } }
-@keyframes pb-feed { from { transform: translateY(-100%) } to { transform: translateY(0) } }
+/*
+  The print grinding out of the slot, from photobooth.html.
+
+  Not a smooth translate. Each pair of steps advances then kicks back a couple
+  of percent — that stutter is what reads as a stepper motor catching on every
+  feed. A linear slide reads as a div moving.
+*/
+@keyframes pb-feed {
+  0% { transform: translateY(-101%) }
+  12% { transform: translateY(-88%) }
+  16% { transform: translateY(-90%) }
+  38% { transform: translateY(-58%) }
+  43% { transform: translateY(-60%) }
+  70% { transform: translateY(-22%) }
+  74% { transform: translateY(-24%) }
+  100% { transform: translateY(0) }
+}
+
+/* The print dropping into the holder and rocking to rest. */
+@keyframes pb-settle {
+  0% { transform: translateY(-52px) rotate(0deg) }
+  62% { transform: translateY(7px) rotate(-3.4deg) }
+  100% { transform: translateY(0) rotate(-2deg) }
+}
 @keyframes pb-flash { 0% { opacity: 0 } 5% { opacity: 1 } 45%,100% { opacity: 0 } }
 @keyframes pb-scan { from { transform: translateY(-40%) } to { transform: translateY(1400%) } }
 @keyframes pb-pop {
@@ -267,6 +290,7 @@
 
   /* The strip still has to leave the tray, but it cross-fades instead. */
   @keyframes pb-feed { from { opacity: 0; transform: none } to { opacity: 1; transform: none } }
+  @keyframes pb-settle { from { opacity: 0; transform: none } to { opacity: 1; transform: none } }
 
   /* pb-flash, pb-blink, pb-develop and pb-bloom are opacity and filter only.
      They stay — they are the feedback, not decoration. */

@@ -117,10 +117,13 @@ export async function compositeStrip({
   photos,
   personalization,
   frame,
+  caption,
 }: {
   photos: (string | null)[];
   personalization: Personalization;
   frame: FrameKey;
+  /** What was written on the back; drawn on the front, as the DOM does. */
+  caption?: string;
 }): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = STRIP_W * EXPORT_SCALE;
@@ -178,9 +181,33 @@ export async function compositeStrip({
     ctx.strokeRect(slotX + 0.5, y + 0.5, SLOT_W - 1, SLOT_H - 1);
   });
 
-  // 5. Footer: recipient in script, year in mono, on a shared baseline.
+  // 5. Caption, then footer. Both wait on fonts or they draw in the fallback.
   await document.fonts.ready;
   const baseline = panelY + panelH - PANEL_PAD_Y;
+
+  if (caption) {
+    ctx.fillStyle = "#3d1313";
+    ctx.font = `20px ${scriptFamily()}`;
+    ctx.textAlign = "center";
+    // Wrap by hand: canvas has no line breaking.
+    const words = caption.split(/\s+/);
+    const lines: string[] = [];
+    let line = "";
+    for (const w of words) {
+      const next = line ? `${line} ${w}` : w;
+      if (ctx.measureText(next).width > innerW && line) {
+        lines.push(line);
+        line = w;
+      } else {
+        line = next;
+      }
+    }
+    if (line) lines.push(line);
+    const capBottom = baseline - 26;
+    lines.slice(-3).forEach((l, i, arr) => {
+      ctx.fillText(l, panelX + panelW / 2, capBottom - (arr.length - 1 - i) * 22);
+    });
+  }
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#3d1313";
   ctx.font = `26px ${scriptFamily()}`;
