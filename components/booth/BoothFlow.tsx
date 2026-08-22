@@ -31,7 +31,9 @@ export function BoothFlow({
 
   const run = (isLive: boolean) => {
     setLive(isLive);
-    m.shoot(isLive);
+    // Only a live shot needs counting in; chosen photos go straight to print.
+    if (isLive) m.shoot(true);
+    else m.printNow();
   };
 
   // The camera is only needed while choosing and shooting; release it as soon
@@ -85,11 +87,15 @@ function Pill({
   children,
   onClick,
   variant = "primary",
+  tone = "ink",
   disabled,
 }: {
   children: React.ReactNode;
   onClick?: () => void;
   variant?: "primary" | "ghost";
+  /** Ghost pills sit on two different grounds: the cream panel, and the dark
+      room. One outline colour cannot serve both. */
+  tone?: "ink" | "light";
   disabled?: boolean;
 }) {
   const primary = variant === "primary";
@@ -101,7 +107,9 @@ function Pill({
       className={`flex cursor-pointer items-center gap-3 rounded-full px-8 py-4 text-[12px] font-black uppercase tracking-[.2em] transition-[transform,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--pb-ink)] disabled:cursor-not-allowed disabled:opacity-45 ${
         primary
           ? "border-2 border-[color:var(--pb-ink)] bg-[color:var(--pb-pink)] text-[color:var(--pb-ink)] shadow-[5px_5px_0_var(--pb-ink)] enabled:hover:translate-x-[2px] enabled:hover:translate-y-[2px] enabled:hover:shadow-[3px_3px_0_var(--pb-ink)]"
-          : "border-2 border-[rgba(61,19,19,.2)] text-[rgba(61,19,19,.6)] hover:border-[color:var(--pb-ink)] hover:text-[color:var(--pb-ink)]"
+          : tone === "light"
+            ? "border-2 border-[rgba(246,233,230,.28)] text-[color:var(--pb-on-ground-dim)] hover:border-[color:var(--pb-pink)] hover:text-[color:var(--pb-on-ground)]"
+            : "border-2 border-[rgba(61,19,19,.2)] text-[rgba(61,19,19,.6)] hover:border-[color:var(--pb-ink)] hover:text-[color:var(--pb-ink)]"
       }`}
     >
       {primary && (
@@ -306,6 +314,23 @@ function Pick({
             <CameraPanel camera={camera} />
 
             {!liveReady && (
+              <label className="inline-flex w-fit cursor-pointer items-center gap-2 text-[13px] text-[rgba(61,19,19,.7)] underline underline-offset-4 hover:text-[color:var(--pb-ink)] focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[color:var(--pb-ink)]">
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="sr-only"
+                  onChange={(e) => {
+                    const files = Array.from(e.target.files ?? []);
+                    if (files.length) void m.addFiles(files);
+                    e.target.value = "";
+                  }}
+                />
+                choose all three at once
+              </label>
+            )}
+
+            {!liveReady && (
               <div className="flex flex-wrap gap-5">
                 {[0, 1, 2].map((i) => (
                   <div key={i} className="flex flex-col gap-2">
@@ -408,7 +433,7 @@ function Pick({
 
             <div className="flex flex-wrap items-center gap-4">
               <Pill onClick={() => onRun(liveReady)} disabled={!liveReady && !m.hasAll}>
-                take the photos
+                {liveReady ? "take the photos" : "print the strip"}
               </Pill>
               <Pill variant="ghost" onClick={m.toIntro}>
                 back
@@ -588,7 +613,7 @@ function Printing({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: P
         </div>
       </div>
 
-      <button type="button" onClick={m.skip} className="mt-6 cursor-pointer text-[12px] uppercase tracking-[.2em] text-[rgba(61,19,19,.55)] underline underline-offset-4 hover:text-[color:var(--pb-ink)]">
+      <button type="button" onClick={m.skip} className="mt-6 cursor-pointer text-[12px] uppercase tracking-[.2em] text-[rgba(61,19,19,.6)] underline underline-offset-4 hover:text-[color:var(--pb-ink)]">
         skip ahead
       </button>
     </div>
@@ -718,13 +743,13 @@ function SpinnablePrint({
 
   return (
     <div className="relative flex flex-col items-center">
-      <div style={{ perspective: 1400 }}>
+      <div style={{ perspective: 1400 }} className="[animation:pb-strip-in_.7s_cubic-bezier(.2,.8,.25,1)_both]">
         <div
           ref={elRef}
           role="button"
           tabIndex={0}
           aria-label="The print. Tap or press Enter to turn it over, drag to spin."
-          className="relative cursor-grab touch-none select-none active:cursor-grabbing [animation:pb-strip-in_.7s_cubic-bezier(.2,.8,.25,1)_both]"
+          className="relative cursor-grab touch-none select-none active:cursor-grabbing"
           style={{
             width: STRIP_W,
             height: STRIP_H,

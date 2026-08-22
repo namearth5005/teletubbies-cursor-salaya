@@ -112,6 +112,39 @@ export function useBoothMachine({
     [setPhotoAt],
   );
 
+  /** Fill empty bays left to right; a full set is replaced wholesale. */
+  const addFiles = useCallback(
+    async (files: File[]) => {
+      const images = files.filter((f) => f.type.startsWith("image/"));
+      if (images.length === 0) {
+        setError("Those weren't images — try again.");
+        return;
+      }
+      try {
+        const urls = await Promise.all(images.slice(0, PHOTO_COUNT).map(readAsDataUrl));
+        setPhotos((prev) => {
+          const next = [...prev];
+          let cursor = 0;
+          for (let i = 0; i < next.length && cursor < urls.length; i += 1) {
+            if (next[i] === null) {
+              next[i] = urls[cursor];
+              cursor += 1;
+            }
+          }
+          // Every bay was already full: treat the pick as a fresh set.
+          if (cursor === 0) {
+            for (let i = 0; i < next.length && i < urls.length; i += 1) next[i] = urls[i];
+          }
+          return next;
+        });
+        setError(null);
+      } catch {
+        setError("Those files wouldn't open.");
+      }
+    },
+    [],
+  );
+
   const clearAll = useCallback(
     () => setPhotos(Array(PHOTO_COUNT).fill(null)),
     [],
@@ -167,6 +200,23 @@ export function useBoothMachine({
     [after, capture, clearAll, clearTimers, setPhotoAt],
   );
 
+  /**
+   * Photos that were chosen rather than taken go straight to the print.
+   *
+   * A countdown exists to give someone time to pose. Counting a visitor in to
+   * photograph three files they already picked is theatre with nothing behind
+   * it — so the booth skips to the part that is actually about their photos.
+   */
+  const printNow = useCallback(() => {
+    clearTimers();
+    setShowNote(false);
+    setStage("printing");
+
+    const { printing, settle, note } = TIMING;
+    after(printing + settle, () => setStage("reveal"));
+    after(printing + settle + note, () => setShowNote(true));
+  }, [after, clearTimers]);
+
   const go = useCallback(
     (next: BoothStage) => () => {
       clearTimers();
@@ -193,9 +243,11 @@ export function useBoothMachine({
     filled: photos.filter(Boolean).length,
     hasAll: photos.every(Boolean),
     setFileAt,
+    addFiles,
     setPhotoAt,
     clearAll,
     shoot,
+    printNow,
     restart,
     toPick: go("pick"),
     toIntro: go("intro"),

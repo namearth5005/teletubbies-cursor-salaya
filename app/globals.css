@@ -183,6 +183,7 @@
   --pb-cream: #fff6ee;
   --pb-kraft: #dcc3a6;
 
+
   --pb-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --pb-script: var(--font-script), "Snell Roundhand", cursive;
   --pb-rounded: var(--font-rounded), ui-rounded, system-ui, sans-serif;
@@ -214,9 +215,11 @@
   to { opacity: 1; transform: scale(1) }
 }
 @keyframes pb-rise { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: translateY(0) } }
+/* No tilt: the print is a spinnable object now, and a filled rotation here
+   would fight the transform useSpin writes. It just rises in. */
 @keyframes pb-strip-in {
-  from { opacity: 0; transform: translateY(30px) rotate(-8.08deg) }
-  to { opacity: 1; transform: translateY(0) rotate(-8.08deg) }
+  from { opacity: 0; transform: translateY(30px) }
+  to { opacity: 1; transform: none }
 }
 @keyframes pb-note-in {
   from { opacity: 0; transform: translateY(70px) rotate(3deg) }
@@ -232,29 +235,35 @@
 }
 
 /*
-  Every animation above is an entrance or a status indicator, so the honest
-  reduced-motion fallback is "already arrived" — not a faster version of the
-  same movement. The booth still advances through its stages; it just stops
-  moving while it does.
+  Reduced motion.
+
+  Not a blanket kill. "Reduce motion" means no vestibular triggers — nothing
+  that travels, scales, or spins — but opacity and filter changes are safe and
+  are doing real work here: the flash marks the shutter, the develop marks the
+  print coming up. Blanking those would leave the booth silently jumping
+  between states with no feedback at all.
+
+  So the MOVEMENT keyframes are redefined to no-ops while the durations stay
+  intact, which keeps the JS timeline and the CSS in step.
 */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+  /* Ambient drift: gone entirely. */
+  @keyframes pb-bob-a { 0%, 100% { transform: none } }
+  @keyframes pb-bob-b { 0%, 100% { transform: none } }
+  @keyframes pb-marquee { from, to { transform: none } }
+  @keyframes pb-scan { from, to { transform: translateY(-200%) } }
+  @keyframes pb-grain { 0%, 100% { transform: none } }
 
-/*
-  The print coming up.
+  /* Entrances: arrive by fading, not by travelling. */
+  @keyframes pb-rise { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pb-strip-in { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pb-note-in { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes pb-pop { from { opacity: 0 } to { opacity: 1 } }
 
-  Two layers, same 4.2s clock as the tray feed: a flat emulsion wash fading off
-  the top, and the photo itself climbing out of a washed-out, low-contrast state.
-  Adapted from the booth prototype in photobooth.html.
-*/
-@keyframes pb-develop { 0% { opacity: 1 } 100% { opacity: 0 } }
-@keyframes pb-bloom {
-  0% { filter: contrast(.55) saturate(.15) brightness(1.5) sepia(.26) }
-  40% { filter: contrast(.8) saturate(.55) brightness(1.14) sepia(.26) }
-  100% { filter: sepia(.26) contrast(1.06) saturate(.92) }
+  /* The strip still has to leave the tray, but it cross-fades instead. */
+  @keyframes pb-feed { from { opacity: 0; transform: none } to { opacity: 1; transform: none } }
+
+  /* pb-flash, pb-blink, pb-develop and pb-bloom are opacity and filter only.
+     They stay — they are the feedback, not decoration. */
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
