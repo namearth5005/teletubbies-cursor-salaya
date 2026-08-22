@@ -27,10 +27,13 @@ export function PhotoStrip({
   photos,
   personalization,
   frame,
+  developing = false,
 }: {
   photos: (string | null)[];
   personalization: Personalization;
   frame: FrameKey;
+  /** Runs the chemistry: only the print still coming out of the tray. */
+  developing?: boolean;
 }) {
   const f = FRAMES[frame];
 
@@ -82,13 +85,29 @@ export function PhotoStrip({
             className="relative shrink-0 overflow-hidden"
           >
             {photos[i] && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={photos[i] as string}
-                alt={`Shot ${i + 1} of 3`}
-                className="block h-full w-full object-cover"
-                style={{ filter: PHOTO_FILTER }}
-              />
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photos[i] as string}
+                  alt={`Shot ${i + 1} of 3`}
+                  className="block h-full w-full object-cover"
+                  style={
+                    developing
+                      ? { animation: "pb-bloom 4200ms ease-in forwards" }
+                      : { filter: PHOTO_FILTER }
+                  }
+                />
+                {developing && (
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0"
+                    style={{
+                      background: "linear-gradient(160deg,#4A5348,#2E3830 60%,#1D241F)",
+                      animation: "pb-develop 4200ms ease-in forwards",
+                    }}
+                  />
+                )}
+              </>
             )}
           </div>
         ))}

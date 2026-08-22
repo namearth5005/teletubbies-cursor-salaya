@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NoteCard } from "./NoteCard";
 import { PHOTO_FILTER, PhotoStrip, Scaled } from "./PhotoStrip";
 import { useBoothMachine } from "./useBoothMachine";
+import { CameraView, useCamera } from "./useCamera";
 import { STRIP_H, STRIP_W } from "@/lib/booth/constants";
 import { FRAMES, FRAME_KEYS, type FrameKey } from "@/lib/booth/frames";
 import { buildShareUrl, type Personalization } from "@/lib/personalization";
@@ -20,8 +21,28 @@ export function BoothFlow({
   personalization: Personalization;
   initialFrame: FrameKey;
 }) {
-  const m = useBoothMachine();
+  const camera = useCamera();
+  const m = useBoothMachine({ capture: camera.capture });
   const [frame, setFrame] = useState<FrameKey>(initialFrame);
+
+  // Which way the last run was shot, so the countdown knows whether to show the
+  // live feed or the photo that was loaded for that beat.
+  const [live, setLive] = useState(false);
+
+  const run = (isLive: boolean) => {
+    setLive(isLive);
+    m.shoot(isLive);
+  };
+
+  // The camera is only needed while choosing and shooting; release it as soon
+  // as the strip is printing so the hardware light goes out.
+  useEffect(() => {
+    if (m.stage === "printing" || m.stage === "reveal" || m.stage === "intro") {
+      camera.stop();
+    }
+    // `camera.stop` is stable; re-running on stage alone is the intent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.stage]);
 
   return (
     <div
@@ -33,8 +54,10 @@ export function BoothFlow({
       }}
     >
       {m.stage === "intro" && <Intro p={p} frame={frame} onStart={m.toPick} />}
-      {m.stage === "pick" && <Pick m={m} p={p} frame={frame} setFrame={setFrame} />}
-      {m.stage === "count" && <Count m={m} />}
+      {m.stage === "pick" && (
+        <Pick m={m} p={p} frame={frame} setFrame={setFrame} camera={camera} onRun={run} />
+      )}
+      {m.stage === "count" && <Count m={m} camera={camera} live={live} />}
       {m.stage === "black" && <div className="fixed inset-0 bg-black" />}
       {m.stage === "printing" && <Printing m={m} p={p} frame={frame} />}
       {m.stage === "reveal" && <Reveal m={m} p={p} frame={frame} />}
@@ -231,23 +254,28 @@ function Pick({
   p,
   frame,
   setFrame,
+  camera,
+  onRun,
 }: {
   m: ReturnType<typeof useBoothMachine>;
   p: Personalization;
   frame: FrameKey;
   setFrame: (f: FrameKey) => void;
+  camera: ReturnType<typeof useCamera>;
+  onRun: (live: boolean) => void;
 }) {
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const liveReady = camera.status === "live";
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center px-6 py-16">
+    <div className="relative flex min-h-dvh items-center justify-center px-6 py-16 pb-32">
       <Grid />
       <div className="relative w-full max-w-[1010px] overflow-hidden rounded-2xl border-2 border-[color:var(--pb-ink)] bg-[color:var(--pb-cream)] shadow-[9px_10px_0_rgba(61,19,19,.16)]">
         <div className="flex items-center justify-between gap-4 border-b-2 border-[color:var(--pb-ink)] bg-[color:var(--pb-pink)] px-6 py-4">
           <div className="flex items-center gap-3">
             <span className="h-2 w-2 rounded-full bg-[color:var(--pb-ink)]" />
             <span style={{ font: "900 10px/1 var(--pb-mono)", letterSpacing: ".28em" }} className="uppercase">
-              booth no. 04 — load film
+              booth no. 04 — {liveReady ? "camera live" : "load film"}
             </span>
           </div>
           <span style={{ font: "900 10px/1 var(--pb-mono)", letterSpacing: ".22em" }} className="uppercase text-[rgba(61,19,19,.65)]">
@@ -258,59 +286,73 @@ function Pick({
         <div className="flex flex-wrap">
           <div className="flex min-w-0 flex-1 basis-[420px] flex-col gap-7 p-8">
             <div>
-              <Outlined className="text-[38px] leading-none">load three photos</Outlined>
+              <Outlined className="text-[38px] leading-none">
+                {liveReady ? "sit up straight" : "three photos"}
+              </Outlined>
               <p className="mt-3 max-w-[430px] text-[14px] leading-[1.6] text-[rgba(61,19,19,.7)]">
-                Tap a slot to choose an image. They print top to bottom in this order.
+                {liveReady
+                  ? "The booth takes three shots on the countdown, one per beat. Look at the lens."
+                  : "Use the camera, or tap a slot to load an image. They print top to bottom in this order."}
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-5">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between">
-                    <span style={{ font: "900 9px/1 var(--pb-mono)", letterSpacing: ".2em" }} className="text-[rgba(61,19,19,.45)]">
-                      0{i + 1}
-                    </span>
-                    <span
-                      className="h-[6px] w-[6px] rounded-full"
-                      style={{ background: m.photos[i] ? "var(--pb-marker)" : "rgba(61,19,19,.18)" }}
-                    />
-                  </div>
-                  <input
-                    ref={(el) => {
-                      inputs.current[i] = el;
-                    }}
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f?.type.startsWith("image/")) m.setPhotoAt(i, f);
-                      // Reset so re-picking the same file still fires change.
-                      e.target.value = "";
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => inputs.current[i]?.click()}
-                    aria-label={m.photos[i] ? `Replace shot ${i + 1}` : `Choose shot ${i + 1}`}
-                    className="relative h-[160px] w-[140px] cursor-pointer overflow-hidden border-2 border-[color:var(--pb-ink)] bg-[color:var(--pb-paper)] p-0 shadow-[5px_5px_0_rgba(61,19,19,.14)] transition-[transform,box-shadow] duration-150 hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[8px_8px_0_var(--pb-pink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--pb-ink)]"
-                  >
-                    {m.photos[i] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={m.photos[i] as string} alt="" className="block h-full w-full object-cover" style={{ filter: PHOTO_FILTER }} />
-                    ) : (
-                      <span className="absolute inset-0 flex flex-col items-center justify-center gap-[9px]" style={{ background: "var(--pb-film)" }}>
-                        <span className="h-[6px] w-[6px] rounded-full bg-[color:var(--pb-marker)] shadow-[0_0_6px_var(--pb-marker)]" />
-                        <span style={{ font: "800 8px/1 var(--pb-mono)", letterSpacing: ".2em" }} className="uppercase text-[rgba(61,19,19,.42)]">
-                          add photo
-                        </span>
+            <CameraPanel camera={camera} />
+
+            {!liveReady && (
+              <div className="flex flex-wrap gap-5">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span style={{ font: "900 9px/1 var(--pb-mono)", letterSpacing: ".2em" }} className="text-[rgba(61,19,19,.45)]">
+                        0{i + 1}
                       </span>
-                    )}
-                  </button>
-                </div>
-              ))}
-            </div>
+                      <span
+                        className="h-[6px] w-[6px] rounded-full"
+                        style={{ background: m.photos[i] ? "var(--pb-marker)" : "rgba(61,19,19,.18)" }}
+                      />
+                    </div>
+                    <input
+                      ref={(el) => {
+                        inputs.current[i] = el;
+                      }}
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) void m.setFileAt(i, f);
+                        // Reset so re-picking the same file still fires change.
+                        e.target.value = "";
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => inputs.current[i]?.click()}
+                      aria-label={m.photos[i] ? `Replace shot ${i + 1}` : `Choose shot ${i + 1}`}
+                      className="relative h-[160px] w-[140px] cursor-pointer overflow-hidden border-2 border-[color:var(--pb-ink)] bg-[color:var(--pb-paper)] p-0 shadow-[5px_5px_0_rgba(61,19,19,.14)] transition-[transform,box-shadow] duration-150 hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[8px_8px_0_var(--pb-pink)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--pb-ink)]"
+                    >
+                      {m.photos[i] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={m.photos[i] as string} alt="" className="block h-full w-full object-cover" style={{ filter: PHOTO_FILTER }} />
+                      ) : (
+                        <span className="absolute inset-0 flex flex-col items-center justify-center gap-[9px]" style={{ background: "var(--pb-film)" }}>
+                          <span className="h-[6px] w-[6px] rounded-full bg-[color:var(--pb-marker)] shadow-[0_0_6px_var(--pb-marker)]" />
+                          <span style={{ font: "800 8px/1 var(--pb-mono)", letterSpacing: ".2em" }} className="uppercase text-[rgba(61,19,19,.42)]">
+                            add photo
+                          </span>
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {m.error && (
+              <p role="alert" className="text-[13px] text-[color:var(--pb-namebox)]">
+                {m.error}
+              </p>
+            )}
 
             <div className="h-px bg-[rgba(61,19,19,.14)]" />
 
@@ -346,13 +388,8 @@ function Pick({
                           ))}
                         </span>
                       </span>
-                      <span
-                        style={{ font: "900 8px/1 var(--pb-mono)", letterSpacing: ".16em" }}
-                        className="uppercase"
-                        // Selected chips get full ink; the rest stay quiet so the
-                        // current choice is legible at a glance.
-                      >
-                        <span style={{ color: on ? "var(--pb-ink)" : "rgba(61,19,19,.45)" }}>{f.label}</span>
+                      <span style={{ font: "900 8px/1 var(--pb-mono)", letterSpacing: ".16em", color: on ? "var(--pb-ink)" : "rgba(61,19,19,.45)" }} className="uppercase">
+                        {f.label}
                       </span>
                     </button>
                   );
@@ -361,14 +398,14 @@ function Pick({
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
-              <Pill onClick={m.shoot} disabled={!m.hasAll}>
+              <Pill onClick={() => onRun(liveReady)} disabled={!liveReady && !m.hasAll}>
                 take the photos
               </Pill>
               <Pill variant="ghost" onClick={m.toIntro}>
                 back
               </Pill>
               <span style={{ font: MONO, letterSpacing: ".2em" }} className="uppercase text-[color:var(--pb-hair)]" aria-live="polite">
-                {m.filled} of 3 loaded
+                {liveReady ? "camera ready" : `${m.filled} of 3 loaded`}
               </span>
             </div>
           </div>
@@ -392,20 +429,78 @@ function Pick({
   );
 }
 
+/** Camera control, with the self-view once permission is granted. */
+function CameraPanel({ camera }: { camera: ReturnType<typeof useCamera> }) {
+  const { status, start, stop } = camera;
+
+  if (status === "live") {
+    return (
+      <div className="flex items-center gap-4">
+        <div className="relative h-[160px] w-[160px] shrink-0 overflow-hidden border-2 border-[color:var(--pb-ink)] bg-black shadow-[5px_5px_0_var(--pb-pink)]">
+          <CameraView camera={camera} className="h-full w-full object-cover" />
+          <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-full bg-[rgba(0,0,0,.55)] px-2 py-1">
+            <span className="h-[5px] w-[5px] rounded-full bg-[color:var(--pb-marker)] [animation:pb-blink_1.15s_steps(1,end)_infinite]" />
+            <span style={{ font: "800 7px/1 var(--pb-mono)", letterSpacing: ".2em" }} className="uppercase text-white">
+              live
+            </span>
+          </span>
+        </div>
+        <button type="button" onClick={stop} className="cursor-pointer text-[12px] uppercase tracking-[.2em] text-[rgba(61,19,19,.6)] underline underline-offset-4 hover:text-[color:var(--pb-ink)]">
+          use photos instead
+        </button>
+      </div>
+    );
+  }
+
+  const blocked = status === "denied" || status === "unsupported";
+
+  return (
+    <div className="flex flex-wrap items-center gap-4">
+      <Pill onClick={start} variant="ghost" disabled={status === "asking"}>
+        {status === "asking" ? "asking…" : "use the camera"}
+      </Pill>
+      {blocked && (
+        <span role="status" className="text-[13px] text-[rgba(61,19,19,.65)]">
+          {status === "unsupported"
+            ? "No camera on this device — load photos instead."
+            : "Camera blocked — load photos instead."}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /* ----------------------------------------------------------------- count -- */
 
 const NOISE =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
-function Count({ m }: { m: ReturnType<typeof useBoothMachine> }) {
-  // The shot being taken is previewed behind the numeral, so the countdown is
-  // about a specific photo rather than an abstract wait.
+function Count({
+  m,
+  camera,
+  live,
+}: {
+  m: ReturnType<typeof useBoothMachine>;
+  camera: ReturnType<typeof useCamera>;
+  live: boolean;
+}) {
+  // Shooting live, the visitor needs to see themselves to pose. Shooting from
+  // loaded photos, the shot for THIS beat sits behind the numeral instead, so
+  // the countdown is about a specific photo rather than an abstract wait.
   const behind = m.photos[3 - m.tick];
   return (
     <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-[#150a0a]">
-      {behind && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={behind} alt="" className="absolute inset-0 h-full w-full object-cover opacity-[.34]" style={{ filter: "grayscale(.4) contrast(1.1)" }} />
+      {live ? (
+        <CameraView
+          camera={camera}
+          className="absolute inset-0 h-full w-full object-cover opacity-[.55]"
+          style={{ transform: "scaleX(-1)", filter: "grayscale(.25) contrast(1.1)" }}
+        />
+      ) : (
+        behind && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={behind} alt="" className="absolute inset-0 h-full w-full object-cover opacity-[.34]" style={{ filter: "grayscale(.4) contrast(1.1)" }} />
+        )
       )}
       <div aria-hidden className="pointer-events-none absolute -inset-[60%] opacity-[.28] [animation:pb-grain_.32s_steps(1,end)_infinite]" style={{ backgroundImage: NOISE }} />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 h-[120px] [animation:pb-scan_5.5s_linear_infinite]" style={{ background: "linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.055),rgba(255,255,255,0))" }} />
@@ -452,7 +547,7 @@ function Printing({ m, p, frame }: { m: ReturnType<typeof useBoothMachine>; p: P
       {/* The strip feeds out from behind the tray. overflow-hidden is the mouth. */}
       <div className="relative z-[1] -mt-[6px] h-[400px] w-[230px] overflow-hidden">
         <div className="flex w-[230px] justify-center [animation:pb-feed_4200ms_cubic-bezier(.3,.05,.3,1)_both]">
-          <PhotoStrip photos={m.photos} personalization={p} frame={frame} />
+          <PhotoStrip photos={m.photos} personalization={p} frame={frame} developing />
         </div>
       </div>
 

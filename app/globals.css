@@ -236,3 +236,17 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+  The print coming up.
+
+  Two layers, same 4.2s clock as the tray feed: a flat emulsion wash fading off
+  the top, and the photo itself climbing out of a washed-out, low-contrast state.
+  Adapted from the booth prototype in photobooth.html.
+*/
+@keyframes pb-develop { 0% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes pb-bloom {
+  0% { filter: contrast(.55) saturate(.15) brightness(1.5) sepia(.26) }
+  40% { filter: contrast(.8) saturate(.55) brightness(1.14) sepia(.26) }
+  100% { filter: sepia(.26) contrast(1.06) saturate(.92) }
+}
